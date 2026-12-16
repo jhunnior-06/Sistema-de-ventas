@@ -1,0 +1,5 @@
+{% extends "store_base.html" %}
+{% block title %}{{ code }} · {{ business.name }}{% endblock %}
+{% block content %}
+<div class="empty-state big"><div class="empty-icon">🧭</div><h1>{{ code }}</h1><h3>{{ message }}</h3><p>Puede que el enlace haya cambiado o que el producto ya no esté disponible.</p><a class="btn btn-primary" href="/tienda">Volver a la tienda</a></div>
+{% endblock %}

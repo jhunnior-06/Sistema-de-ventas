@@ -1,8 +1,63 @@
 from datetime import datetime
 from decimal import Decimal
+
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.database import Base
+from app.timeutils import utcnow
+
+# Estados de una venta o pedido.
+SALE_PENDING = "pendiente"
+SALE_CONFIRMED = "confirmada"
+SALE_SHIPPED = "enviada"
+SALE_COMPLETED = "completada"
+SALE_CANCELLED = "anulada"
+SALE_STATUSES = {
+    SALE_PENDING: "Pendiente",
+    SALE_CONFIRMED: "Confirmado",
+    SALE_SHIPPED: "En camino",
+    SALE_COMPLETED: "Completada",
+    SALE_CANCELLED: "Anulada",
+}
+# Flujo de un pedido web (seguimiento que ve el cliente).
+ORDER_FLOW = [SALE_PENDING, SALE_CONFIRMED, SALE_SHIPPED, SALE_COMPLETED]
+ORDER_STEP_LABELS = {
+    SALE_PENDING: "Pedido recibido",
+    SALE_CONFIRMED: "Confirmado",
+    SALE_SHIPPED: "En camino",
+    SALE_COMPLETED: "Entregado",
+}
+DELIVERY_METHODS = {
+    "recojo": "Recojo en tienda",
+    "delivery": "Envío a domicilio",
+}
+
+# Canales de venta.
+CHANNEL_STORE = "tienda"
+CHANNEL_WEB = "web"
+
+PAYMENT_PENDING = "pendiente"
+PAYMENT_PAID = "pagado"
+PAYMENT_REFUNDED = "reembolsado"
+PAYMENT_STATUSES = {
+    PAYMENT_PENDING: "Pago pendiente",
+    PAYMENT_PAID: "Pagado",
+    PAYMENT_REFUNDED: "Reembolsado",
+}
+
+PAYMENT_METHODS = ("Efectivo", "Yape / Plin", "Tarjeta", "Transferencia", "Pedido web")
+
+# Tipos de movimiento de inventario.
+MOVEMENT_TYPES = {
+    "entrada": "Entrada / compra",
+    "salida": "Salida / merma",
+    "ajuste": "Ajuste de inventario",
+    "venta": "Venta",
+    "anulacion": "Anulación de venta",
+    "inicial": "Stock inicial",
+}
+
 
 class User(Base):
     __tablename__ = "users"
@@ -13,7 +68,29 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(20), default="user")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    customer: Mapped["Customer | None"] = relationship(back_populates="user", uselist=False)
+
+
+class Customer(Base):
+    __tablename__ = "customers"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String(160), index=True)
+    document: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
+    phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    email: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    address: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, unique=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    user: Mapped["User | None"] = relationship(back_populates="customer")
+    sales: Mapped[list["Sale"]] = relationship(back_populates="customer")
+
 
 class Product(Base):
     __tablename__ = "products"
@@ -28,9 +105,34 @@ class Product(Base):
     stock: Mapped[int] = mapped_column(Integer, default=0)
     min_stock: Mapped[int] = mapped_column(Integer, default=5)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    offer_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    featured: Mapped[bool] = mapped_column(Boolean, default=False)
 
     sale_items: Mapped[list["SaleItem"]] = relationship(back_populates="product")
+    movements: Mapped[list["InventoryMovement"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan"
+    )
+    reviews: Mapped[list["Review"]] = relationship(
+        back_populates="product", cascade="all, delete-orphan"
+    )
+
+    @property
+    def has_offer(self) -> bool:
+        return self.offer_price is not None and Decimal(self.offer_price) < Decimal(self.sale_price)
+
+    @property
+    def price(self) -> Decimal:
+        """Precio que paga el cliente (oferta si está vigente)."""
+        return Decimal(self.offer_price) if self.has_offer else Decimal(self.sale_price)
+
+    @property
+    def discount_percent(self) -> int:
+        if not self.has_offer or not Decimal(self.sale_price):
+            return 0
+        return round((1 - Decimal(self.offer_price) / Decimal(self.sale_price)) * 100)
+
 
 class Sale(Base):
     __tablename__ = "sales"
@@ -43,11 +145,62 @@ class Sale(Base):
     subtotal: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     discount: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
     total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    # Columnas añadidas en la versión 2.0 (se crean automáticamente en BD existentes).
+    status: Mapped[str] = mapped_column(String(20), default=SALE_COMPLETED)
+    channel: Mapped[str] = mapped_column(String(20), default=CHANNEL_STORE)
+    customer_id: Mapped[int | None] = mapped_column(
+        ForeignKey("customers.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    cancel_reason: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    delivery_method: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    shipping_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    contact_phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Preparado para pasarelas de pago (Culqi, Mercado Pago, Stripe, etc.).
+    payment_status: Mapped[str] = mapped_column(String(20), default=PAYMENT_PAID)
+    payment_provider: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    payment_reference: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
 
     items: Mapped[list["SaleItem"]] = relationship(
         back_populates="sale", cascade="all, delete-orphan"
     )
+    customer: Mapped["Customer | None"] = relationship(back_populates="sales")
+
+    @property
+    def status_label(self) -> str:
+        return SALE_STATUSES.get(self.status or SALE_COMPLETED, self.status)
+
+    @property
+    def counts_as_revenue(self) -> bool:
+        return (self.status or SALE_COMPLETED) != SALE_CANCELLED
+
+    @property
+    def step_index(self) -> int:
+        status = self.status or SALE_COMPLETED
+        return ORDER_FLOW.index(status) if status in ORDER_FLOW else -1
+
+    @property
+    def next_status(self) -> str | None:
+        index = self.step_index
+        if index < 0 or index >= len(ORDER_FLOW) - 1:
+            return None
+        return ORDER_FLOW[index + 1]
+
+    @property
+    def payment_status_label(self) -> str:
+        return PAYMENT_STATUSES.get(self.payment_status or PAYMENT_PAID, self.payment_status)
+
+    @property
+    def delivery_label(self) -> str:
+        return DELIVERY_METHODS.get(self.delivery_method or "", "")
+
+    @property
+    def item_count(self) -> int:
+        return sum(item.quantity for item in self.items)
+
 
 class SaleItem(Base):
     __tablename__ = "sale_items"
@@ -59,6 +212,42 @@ class SaleItem(Base):
     quantity: Mapped[int] = mapped_column(Integer)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     line_total: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    unit_cost: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
 
     sale: Mapped["Sale"] = relationship(back_populates="items")
     product: Mapped["Product"] = relationship(back_populates="sale_items")
+
+
+class InventoryMovement(Base):
+    __tablename__ = "inventory_movements"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    movement_type: Mapped[str] = mapped_column(String(20))
+    quantity: Mapped[int] = mapped_column(Integer)  # Positivo entra, negativo sale.
+    stock_after: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    user_name: Mapped[str] = mapped_column(String(160))
+    sale_id: Mapped[int | None] = mapped_column(ForeignKey("sales.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+    product: Mapped["Product"] = relationship(back_populates="movements")
+
+    @property
+    def type_label(self) -> str:
+        return MOVEMENT_TYPES.get(self.movement_type, self.movement_type)
+
+
+class Review(Base):
+    __tablename__ = "reviews"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    author_name: Mapped[str] = mapped_column(String(160))
+    rating: Mapped[int] = mapped_column(Integer)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    product: Mapped["Product"] = relationship(back_populates="reviews")

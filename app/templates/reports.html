@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Reportes{% endblock %}
+{% block heading %}Reportes de ventas{% endblock %}
+{% block actions %}<a class="btn btn-outline" href="/reportes/ventas.csv?desde={{ start.isoformat() }}&hasta={{ end.isoformat() }}">⬇ Exportar CSV</a>{% endblock %}
+{% block content %}
+<form class="card toolbar wrap" method="get">
+  <label>Desde<input name="desde" type="date" value="{{ start.isoformat() }}"></label>
+  <label>Hasta<input name="hasta" type="date" value="{{ end.isoformat() }}"></label>
+  <button class="btn btn-primary" type="submit">Ver reporte</button>
+  <span class="quick">Rápido:
+    <a href="#" data-range="0">Hoy</a> · <a href="#" data-range="6">7 días</a> · <a href="#" data-range="29">30 días</a> · <a href="#" data-range="month">Este mes</a>
+  </span>
+</form>
+<section class="kpis">
+  <article class="kpi kpi-violet"><span>Ventas</span><strong>{{ report.total|currency }}</strong><small>{{ report.count }} operaciones</small></article>
+  <article class="kpi kpi-pink"><span>Ganancia estimada</span><strong>{{ report.profit|currency }}</strong><small>Costo {{ report.cost|currency }}{% if report.total %} · margen {{ (report.profit / report.total * 100)|round|int }}%{% endif %}</small></article>
+  <article class="kpi kpi-orange"><span>Ticket promedio</span><strong>{{ report.average|currency }}</strong><small>{{ report.units }} unidades vendidas</small></article>
+  <article class="kpi kpi-teal"><span>Descuentos</span><strong>{{ report.discount|currency }}</strong><small>Otorgados en caja</small></article>
+</section>
+<article class="card">
+  <div class="card-head"><h2>Ventas por día</h2></div>
+  <div class="bars {% if report.by_day|length > 14 %}dense{% endif %}">
+    {% for d in report.by_day %}
+    <div class="bar-col" title="{{ d.day.strftime('%d/%m') }}: {{ d.total|currency }}"><span class="bar-val">{{ d.total|currency }}</span><div class="bar-track"><i style="height: {{ (d.total / day_max * 100)|round(1) }}%"></i></div><small>{{ d.day.strftime('%d/%m') }}</small></div>
+    {% endfor %}
+  </div>
+</article>
+<section class="dash-grid three">
+  {% for title, rows in [('Por método de pago', report.by_payment), ('Por canal', report.by_channel), ('Por categoría', report.by_category)] %}
+  <article class="card">
+    <h2>{{ title }}</h2>
+    {% set top = (rows[0].total if rows else 1) or 1 %}
+    {% for r in rows %}<div class="hbar"><div class="hbar-label"><span>{{ r.name }}</span><b>{{ r.total|currency }}</b></div><div class="hbar-track"><i style="width: {{ (r.total / top * 100)|round(1) }}%"></i></div></div>
+    {% else %}<p class="muted">Sin datos en este periodo.</p>{% endfor %}
+  </article>
+  {% endfor %}
+</section>
+<article class="card">
+  <h2>Productos más vendidos</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>#</th><th>Producto</th><th class="num">Unidades</th><th class="num">Ventas</th></tr></thead>
+    <tbody>{% for p in report.top_products %}<tr><td>{{ loop.index }}</td><td><b>{{ p.name }}</b></td><td class="num">{{ p.quantity }}</td><td class="num">{{ p.total|currency }}</td></tr>{% else %}<tr><td colspan="4" class="muted">Sin ventas en este periodo.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</article>
+{% endblock %}
+{% block scripts %}<script src="/static/js/admin.js"></script>{% endblock %}

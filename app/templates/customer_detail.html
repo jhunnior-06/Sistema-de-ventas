@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}{{ customer.name }}{% endblock %}
+{% block eyebrow %}<a href="/clientes">← Clientes</a>{% endblock %}
+{% block heading %}{{ customer.name }}{% endblock %}
+{% block actions %}<button class="btn btn-outline" type="button" data-open="#edit-customer">Editar</button>{% endblock %}
+{% block content %}
+<section class="kpis kpis-sm">
+  <article class="kpi kpi-violet"><span>Compras</span><strong>{{ count }}</strong></article>
+  <article class="kpi kpi-pink"><span>Total comprado</span><strong>{{ total|currency }}</strong></article>
+  <article class="kpi kpi-teal"><span>Ticket promedio</span><strong>{{ (total / count if count else 0)|currency }}</strong></article>
+</section>
+<section class="split">
+  <article class="card">
+    <h2>Datos</h2>
+    <dl class="dl">
+      <dt>DNI / RUC</dt><dd>{{ customer.document or '—' }}</dd>
+      <dt>Teléfono</dt><dd>{{ customer.phone or '—' }}</dd>
+      <dt>Correo</dt><dd>{{ customer.email or '—' }}</dd>
+      <dt>Dirección</dt><dd>{{ customer.address or '—' }}</dd>
+      <dt>Cuenta web</dt><dd>{% if customer.user %}{{ customer.user.username }}{% else %}No{% endif %}</dd>
+      <dt>Registrado</dt><dd>{{ customer.created_at|localdt('%d/%m/%Y') }}</dd>
+      {% if customer.notes %}<dt>Notas</dt><dd>{{ customer.notes }}</dd>{% endif %}
+    </dl>
+    {% if current_user.role == 'admin' and not customer.user_id %}
+    <form method="post" action="/clientes/{{ customer.id }}/eliminar" onsubmit="return confirm('¿Eliminar este cliente? Sus ventas se conservarán.')"><button class="btn btn-danger-ghost btn-sm" type="submit">Eliminar cliente</button></form>
+    {% endif %}
+  </article>
+  <article class="card">
+    <h2>Historial de compras</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Comprobante</th><th>Fecha</th><th>Estado</th><th class="num">Total</th></tr></thead>
+      <tbody>{% for s in sales %}<tr class="row-link" onclick="location.href='/historial/{{ s.id }}'"><td><a href="/historial/{{ s.id }}"><b>{{ s.invoice_number }}</b></a></td><td>{{ s.created_at|localdt }}</td><td>{{ status_badge(s) }}</td><td class="num">{{ s.total|currency }}</td></tr>{% else %}<tr><td colspan="4" class="muted">Sin compras todavía.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </article>
+</section>
+<dialog id="edit-customer" class="modal"><form class="form" method="post" action="/clientes/{{ customer.id }}/editar">
+  <div class="modal-head"><h2>Editar cliente</h2><button type="button" class="x" data-close>✕</button></div>
+  {% with c=customer %}{% include "_customer_form.html" %}{% endwith %}
+  <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
+</form></dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/js/admin.js"></script>{% endblock %}

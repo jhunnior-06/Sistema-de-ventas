@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Pedidos web{% endblock %}
+{% block heading %}Pedidos de la tienda web{% endblock %}
+{% block actions %}<a class="btn btn-outline" href="/historial?canal=web">Ver historial web</a>{% endblock %}
+{% block content %}
+<section class="kanban">
+  {% for status, orders in columns.items() %}
+  <div class="kan-col kan-{{ status }}">
+    <div class="kan-head"><b>{{ order_step_labels[status] }}</b><span>{{ orders|length }}</span></div>
+    {% for o in orders %}
+    <a class="kan-card" href="/historial/{{ o.id }}">
+      <div class="kan-card-top"><b>{{ o.invoice_number }}</b><strong>{{ o.total|currency }}</strong></div>
+      <div>{{ o.customer_name }}</div>
+      <small class="muted">{{ o.item_count }} prod. · {{ o.delivery_label or '—' }} · {{ o.created_at|localdt('%d/%m %H:%M') }}</small>
+    </a>
+    {% else %}
+    <p class="kan-empty">Sin pedidos</p>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</section>
+{% endblock %}

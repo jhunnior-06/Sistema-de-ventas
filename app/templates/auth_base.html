@@ -1,0 +1,28 @@
+{% from "_macros.html" import flash %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5b2bff">
+  <title>{% block title %}{{ business.name }}{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="auth {% block bodyclass %}{% endblock %}">
+  <section class="auth-art">
+    <a class="logo light" href="/tienda"><span class="logo-mark">V</span><span class="logo-text">{{ business.name }}</span></a>
+    <div class="auth-art-copy">{% block art %}<h2>Vende más.<br>Compra fácil.</h2><p>Tienda en línea, caja, inventario y reportes en un solo lugar.</p>{% endblock %}</div>
+    <div class="auth-floating" aria-hidden="true">
+      <div class="float-card fc1">🛍️ <b>Nuevo pedido</b><small>P-000128 · S/ 189.90</small></div>
+      <div class="float-card fc2">⭐ 4.9 <small>Opiniones de clientes</small></div>
+      <div class="float-card fc3">📈 +32% <small>ventas este mes</small></div>
+    </div>
+  </section>
+  <main class="auth-panel">
+    <div class="auth-card">
+      {{ flash(request) }}
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</body>
+</html>

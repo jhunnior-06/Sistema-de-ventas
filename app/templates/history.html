@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Ventas{% endblock %}
+{% block heading %}Ventas y pedidos{% endblock %}
+{% block actions %}{% if current_user.role == 'admin' %}<a class="btn btn-outline" href="/reportes/ventas.csv?desde={{ filters.desde }}&hasta={{ filters.hasta }}">⬇ Exportar CSV</a>{% endif %}<a class="btn btn-primary" href="/ventas">+ Nueva venta</a>{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="toolbar wrap" method="get">
+    <input name="q" type="search" value="{{ filters.q }}" placeholder="Comprobante, cliente o vendedor…">
+    <label>Desde<input name="desde" type="date" value="{{ filters.desde }}"></label>
+    <label>Hasta<input name="hasta" type="date" value="{{ filters.hasta }}"></label>
+    <select name="estado"><option value="">Todos los estados</option>{% for k, v in sale_statuses.items() %}<option value="{{ k }}" {% if filters.estado == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+    <select name="canal"><option value="">Todos los canales</option><option value="tienda" {% if filters.canal == 'tienda' %}selected{% endif %}>Caja</option><option value="web" {% if filters.canal == 'web' %}selected{% endif %}>Tienda web</option></select>
+    <button class="btn btn-outline" type="submit">Filtrar</button>
+  </form>
+  <p class="muted">{{ total_count }} registros · Total (sin anuladas): <b>{{ total_amount|currency }}</b></p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Comprobante</th><th>Fecha</th><th>Cliente</th><th>Vendedor</th><th>Canal</th><th>Pago</th><th>Estado</th><th class="num">Total</th></tr></thead>
+    <tbody>{% for s in sales %}<tr class="row-link {% if s.status == 'anulada' %}row-muted{% endif %}" onclick="location.href='/historial/{{ s.id }}'">
+      <td><a href="/historial/{{ s.id }}"><b>{{ s.invoice_number }}</b></a></td>
+      <td>{{ s.created_at|localdt }}</td>
+      <td>{{ s.customer_name or 'Venta general' }}</td>
+      <td>{{ s.seller_name }}</td>
+      <td>{{ '🌐 Web' if s.channel == 'web' else '🏬 Caja' }}</td>
+      <td>{{ s.payment_method }}</td>
+      <td>{{ status_badge(s) }}</td>
+      <td class="num"><b>{{ s.total|currency }}</b></td>
+    </tr>{% else %}<tr><td colspan="8"><div class="empty-state small"><div class="empty-icon">🧾</div><p>No hay ventas con esos filtros.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if pages > 1 %}
+  <nav class="pager">
+    {% if page > 1 %}<a class="btn btn-sm btn-outline" href="?{{ base_qs }}&pagina={{ page - 1 }}">← Anterior</a>{% endif %}
+    <span>Página {{ page }} de {{ pages }}</span>
+    {% if page < pages %}<a class="btn btn-sm btn-outline" href="?{{ base_qs }}&pagina={{ page + 1 }}">Siguiente →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

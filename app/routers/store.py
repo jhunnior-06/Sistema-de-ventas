@@ -1,0 +1,312 @@
+"""Tienda pública: catálogo, producto, reseñas, carrito, checkout y pedidos del cliente."""
+from decimal import Decimal
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session, selectinload
+
+from app.config import STAFF_ROLES
+from app.database import get_db
+from app.deps import (
+    customer_profile,
+    get_sale,
+    home_for,
+    require_admin,
+    require_customer,
+    session_user,
+)
+from app.models import (
+    CHANNEL_WEB,
+    DELIVERY_METHODS,
+    SALE_CANCELLED,
+    SALE_PENDING,
+    Customer,
+    Product,
+    Review,
+    Sale,
+    SaleItem,
+    User,
+)
+from app.payments import PROVIDERS, get_provider
+from app.schemas import SaleCreate
+from app.services import (
+    cancel_sale,
+    create_sale,
+)
+from app.web import (
+    clean,
+    redirect,
+    render,
+)
+
+router = APIRouter()
+
+STORE_SORTS = {
+    "relevancia": "Más relevantes",
+    "vendidos": "Más vendidos",
+    "precio_asc": "Precio: menor a mayor",
+    "precio_desc": "Precio: mayor a menor",
+    "nuevos": "Más recientes",
+    "valorados": "Mejor valorados",
+}
+
+
+def rating_map(db: Session) -> dict[int, tuple[float, int]]:
+    rows = db.execute(select(Review.product_id, func.avg(Review.rating), func.count(Review.id))
+                      .group_by(Review.product_id)).all()
+    return {r[0]: (round(float(r[1]), 1), r[2]) for r in rows}
+
+
+def sold_map(db: Session) -> dict[int, int]:
+    rows = db.execute(
+        select(SaleItem.product_id, func.coalesce(func.sum(SaleItem.quantity), 0))
+        .join(Sale, Sale.id == SaleItem.sale_id).where(Sale.status != SALE_CANCELLED)
+        .group_by(SaleItem.product_id)
+    ).all()
+    return {r[0]: int(r[1]) for r in rows}
+
+
+def store_categories(db: Session) -> list[str]:
+    return [c for c in db.scalars(
+        select(Product.category).where(Product.active.is_(True), Product.category.is_not(None))
+        .distinct().order_by(Product.category)
+    ).all() if c]
+
+
+def store_page(request: Request, db: Session):
+    current_user = session_user(request, db)
+    if current_user and current_user.role in STAFF_ROLES and request.url.path == "/":
+        return RedirectResponse(home_for(current_user), status_code=303)
+    params = request.query_params
+    q = (params.get("q") or "").strip()
+    category = params.get("categoria") or ""
+    sort = params.get("orden") if params.get("orden") in STORE_SORTS else "relevancia"
+    only_offers = params.get("ofertas") == "1"
+
+    products = list(db.scalars(select(Product).where(Product.active.is_(True))).all())
+    if q:
+        terms = q.lower().split()
+        products = [p for p in products if all(
+            t in f"{p.name} {p.category or ''} {p.description or ''} {p.code or ''}".lower() for t in terms)]
+    if category:
+        products = [p for p in products if p.category == category]
+    if only_offers:
+        products = [p for p in products if p.has_offer]
+
+    ratings, sold = rating_map(db), sold_map(db)
+    sorters = {
+        "relevancia": lambda p: (p.stock <= 0, not p.featured, -sold.get(p.id, 0), p.name.lower()),
+        "vendidos": lambda p: (-sold.get(p.id, 0), p.name.lower()),
+        "precio_asc": lambda p: (p.price, p.name.lower()),
+        "precio_desc": lambda p: (-p.price, p.name.lower()),
+        "nuevos": lambda p: (-(p.id or 0),),
+        "valorados": lambda p: (-ratings.get(p.id, (0, 0))[0], -ratings.get(p.id, (0, 0))[1]),
+    }
+    products.sort(key=sorters[sort])
+
+    showcase = not (q or category or only_offers or params.get("orden"))
+    active = [p for p in db.scalars(select(Product).where(Product.active.is_(True), Product.stock > 0)).all()]
+    offers = sorted([p for p in active if p.has_offer], key=lambda p: -p.discount_percent)[:8]
+    best_sellers = sorted([p for p in active if sold.get(p.id)], key=lambda p: -sold[p.id])[:8]
+    featured = [p for p in active if p.featured][:8]
+    return render(
+        request, "store.html", current_user=current_user, products=products, q=q,
+        category=category, sort=sort, sorts=STORE_SORTS, only_offers=only_offers,
+        categories=store_categories(db), ratings=ratings, sold=sold, showcase=showcase,
+        offers=offers, best_sellers=best_sellers, featured=featured,
+    )
+
+
+@router.get("/tienda", response_class=HTMLResponse)
+def store(request: Request, db: Session = Depends(get_db)):
+    return store_page(request, db)
+
+
+@router.get("/comprar")
+def shop_redirect():
+    return RedirectResponse("/tienda", status_code=303)
+
+
+@router.get("/producto/{product_id}", response_class=HTMLResponse)
+def product_detail(product_id: int, request: Request, db: Session = Depends(get_db)):
+    current_user = session_user(request, db)
+    product = db.get(Product, product_id)
+    if not product or not product.active:
+        raise HTTPException(404, "Producto no encontrado")
+    reviews = db.scalars(select(Review).where(Review.product_id == product_id)
+                         .order_by(Review.created_at.desc())).all()
+    ratings, sold = rating_map(db), sold_map(db)
+    related_query = select(Product).where(Product.active.is_(True), Product.stock > 0,
+                                          Product.id != product_id)
+    if product.category:
+        related_query = related_query.where(Product.category == product.category)
+    related = db.scalars(related_query.limit(4)).all()
+    distribution = {star: sum(1 for r in reviews if r.rating == star) for star in range(5, 0, -1)}
+    already_reviewed = bool(current_user and any(r.user_id == current_user.id for r in reviews))
+    return render(
+        request, "product_detail.html", current_user=current_user, product=product,
+        reviews=reviews, rating=ratings.get(product.id, (0, 0)), sold=sold.get(product.id, 0),
+        related=related, ratings=ratings, distribution=distribution, categories=store_categories(db),
+        can_review=bool(current_user and current_user.role == "customer" and not already_reviewed),
+    )
+
+
+def customer_bought(db: Session, user: User, product_id: int) -> bool:
+    customer = db.scalar(select(Customer).where(Customer.user_id == user.id))
+    if not customer:
+        return False
+    return bool(db.scalar(
+        select(func.count(SaleItem.id)).join(Sale, Sale.id == SaleItem.sale_id)
+        .where(Sale.customer_id == customer.id, SaleItem.product_id == product_id,
+               Sale.status != SALE_CANCELLED)
+    ))
+
+
+@router.post("/producto/{product_id}/resena")
+def add_review(
+    product_id: int, request: Request, rating: int = Form(...), comment: str | None = Form(None),
+    db: Session = Depends(get_db),
+):
+    current_user = require_customer(request, db)
+    product = db.get(Product, product_id)
+    if not product:
+        raise HTTPException(404, "Producto no encontrado")
+    if not 1 <= rating <= 5:
+        return redirect(f"/producto/{product_id}#resenas", error="Elige de 1 a 5 estrellas")
+    if db.scalar(select(Review).where(Review.product_id == product_id, Review.user_id == current_user.id)):
+        return redirect(f"/producto/{product_id}#resenas", error="Ya calificaste este producto")
+    db.add(Review(product_id=product_id, user_id=current_user.id, author_name=current_user.display_name,
+                  rating=rating, comment=(clean(comment) or "")[:1000] or None,
+                  verified=customer_bought(db, current_user, product_id)))
+    db.commit()
+    return redirect(f"/producto/{product_id}#resenas", ok="¡Gracias por tu opinión!")
+
+
+@router.post("/resenas/{review_id}/eliminar")
+def delete_review(review_id: int, request: Request, db: Session = Depends(get_db)):
+    require_admin(request, db)
+    review = db.get(Review, review_id)
+    if not review:
+        raise HTTPException(404, "Reseña no encontrada")
+    product_id = review.product_id
+    db.delete(review)
+    db.commit()
+    return redirect(f"/producto/{product_id}#resenas", ok="Reseña eliminada")
+
+
+@router.get("/api/tienda/productos")
+def store_products_api(request: Request, db: Session = Depends(get_db)):
+    """Datos públicos de productos para el carrito y los favoritos (guardados en el navegador)."""
+    raw = request.query_params.get("ids", "")
+    ids = [int(x) for x in raw.split(",") if x.strip().isdigit()][:100]
+    if not ids:
+        return []
+    products = db.scalars(select(Product).where(Product.id.in_(ids), Product.active.is_(True))).all()
+    return [{
+        "id": p.id, "name": p.name, "category": p.category, "image_url": p.image_url,
+        "price": float(p.price), "sale_price": float(p.sale_price), "has_offer": p.has_offer,
+        "discount_percent": p.discount_percent, "stock": p.stock,
+    } for p in products]
+
+
+@router.get("/carrito", response_class=HTMLResponse)
+def cart_page(request: Request, db: Session = Depends(get_db)):
+    current_user = session_user(request, db)
+    customer = customer_profile(db, current_user) if current_user and current_user.role == "customer" else None
+    return render(request, "cart.html", current_user=current_user, customer=customer,
+                  categories=store_categories(db))
+
+
+@router.get("/favoritos", response_class=HTMLResponse)
+def favorites_page(request: Request, db: Session = Depends(get_db)):
+    return render(request, "favorites.html", current_user=session_user(request, db),
+                  categories=store_categories(db))
+
+
+@router.post("/api/compras")
+def create_customer_purchase(request: Request, payload: SaleCreate, db: Session = Depends(get_db)):
+    current_user = session_user(request, db)
+    if not current_user or current_user.role != "customer":
+        raise HTTPException(401, "Inicia sesión como cliente para comprar.")
+    delivery = payload.delivery_method if payload.delivery_method in DELIVERY_METHODS else "recojo"
+    address = clean(payload.shipping_address)
+    phone = clean(payload.contact_phone)
+    if delivery == "delivery" and not address:
+        raise HTTPException(400, "Ingresa la dirección de entrega.")
+    if not phone:
+        raise HTTPException(400, "Ingresa un teléfono de contacto.")
+    customer = customer_profile(db, current_user)
+    # Guarda los datos de entrega para la próxima compra.
+    customer.phone = phone
+    if address:
+        customer.address = address
+    order = SaleCreate(
+        customer_name=current_user.display_name, customer_id=customer.id,
+        payment_method="Pedido web", discount=Decimal("0"), notes=payload.notes,
+        delivery_method=delivery, shipping_address=address if delivery == "delivery" else None,
+        contact_phone=phone, items=payload.items,
+    )
+    try:
+        sale = create_sale(db, order, "Compra web", channel=CHANNEL_WEB, status=SALE_PENDING)
+    except ValueError as error:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    provider = get_provider()
+    result = provider.start_payment(db, sale)
+    sale.payment_provider = provider.name
+    sale.payment_status = result.status
+    sale.payment_reference = result.reference
+    db.commit()
+    return {
+        "message": "Pedido recibido correctamente.", "id": sale.id,
+        "invoice_number": sale.invoice_number, "total": float(sale.total),
+        "redirect_url": result.redirect_url or f"/mis-pedidos/{sale.id}?nuevo=1",
+        "instructions": result.instructions,
+    }
+
+
+@router.post("/api/pagos/webhook/{provider_name}")
+async def payment_webhook(provider_name: str, request: Request, db: Session = Depends(get_db)):
+    """Punto de entrada para notificaciones de la pasarela de pago."""
+    if provider_name not in PROVIDERS:
+        raise HTTPException(404, "Proveedor no encontrado")
+    payload = await request.json()
+    sale = get_provider(provider_name).handle_webhook(db, request, payload)
+    return {"received": True, "sale": sale.invoice_number if sale else None}
+
+
+@router.get("/mis-pedidos", response_class=HTMLResponse)
+def my_orders(request: Request, db: Session = Depends(get_db)):
+    current_user = require_customer(request, db)
+    customer = customer_profile(db, current_user)
+    orders = db.scalars(select(Sale).options(selectinload(Sale.items))
+                        .where(Sale.customer_id == customer.id).order_by(Sale.created_at.desc())).all()
+    return render(request, "my_orders.html", current_user=current_user, orders=orders,
+                  categories=store_categories(db))
+
+
+def own_order(db: Session, user: User, sale_id: int) -> Sale:
+    customer = customer_profile(db, user)
+    sale = get_sale(db, sale_id)
+    if sale.customer_id != customer.id:
+        raise HTTPException(404, "Pedido no encontrado")
+    return sale
+
+
+@router.get("/mis-pedidos/{sale_id}", response_class=HTMLResponse)
+def my_order_detail(sale_id: int, request: Request, db: Session = Depends(get_db)):
+    current_user = require_customer(request, db)
+    sale = own_order(db, current_user, sale_id)
+    return render(request, "order_tracking.html", current_user=current_user, sale=sale,
+                  categories=store_categories(db))
+
+
+@router.post("/mis-pedidos/{sale_id}/cancelar")
+def cancel_my_order(sale_id: int, request: Request, db: Session = Depends(get_db)):
+    current_user = require_customer(request, db)
+    sale = own_order(db, current_user, sale_id)
+    if sale.status != SALE_PENDING:
+        return redirect(f"/mis-pedidos/{sale_id}", error="Solo puedes cancelar pedidos que aún no fueron confirmados")
+    cancel_sale(db, sale, current_user.display_name, "Cancelado por el cliente")
+    return redirect(f"/mis-pedidos/{sale_id}", ok=f"Pedido {sale.invoice_number} cancelado")

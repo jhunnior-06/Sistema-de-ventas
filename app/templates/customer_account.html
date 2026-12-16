@@ -1,0 +1,22 @@
+{% extends "store_base.html" %}
+{% block title %}Mi cuenta · {{ business.name }}{% endblock %}
+{% block content %}
+<h1 class="page-title">⚙ Mi cuenta</h1>
+<section class="track-grid">
+  <form class="card form" method="post" action="/cuenta/datos">
+    <h2>Mis datos</h2>
+    <label>Nombre completo<input name="display_name" value="{{ current_user.display_name }}" required maxlength="160"></label>
+    <div class="grid-2"><label>DNI / RUC<input name="document" value="{{ customer.document or '' }}" maxlength="20"></label><label>Teléfono<input name="phone" value="{{ customer.phone or '' }}" maxlength="30"></label></div>
+    <label>Correo<input name="email" type="email" value="{{ customer.email or '' }}" maxlength="160"></label>
+    <label>Dirección<input name="address" value="{{ customer.address or '' }}" maxlength="255"></label>
+    <button class="btn btn-primary" type="submit">Guardar datos</button>
+  </form>
+  <form class="card form" method="post" action="/cuenta/clave">
+    <h2>Cambiar contraseña</h2>
+    <p class="muted">Usuario: <b>{{ current_user.username }}</b></p>
+    <label>Contraseña actual<input name="current_password" type="password" required autocomplete="current-password"></label>
+    <label>Nueva contraseña<input name="new_password" type="password" required minlength="8" autocomplete="new-password"></label>
+    <button class="btn btn-outline" type="submit">Actualizar contraseña</button>
+  </form>
+</section>
+{% endblock %}

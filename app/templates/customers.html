@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Clientes{% endblock %}
+{% block heading %}Clientes{% endblock %}
+{% block actions %}<button class="btn btn-primary" type="button" data-open="#new-customer">+ Nuevo cliente</button>{% endblock %}
+{% block content %}
+<section class="card">
+  <form class="toolbar" method="get"><input name="q" type="search" value="{{ q }}" placeholder="Buscar por nombre, DNI/RUC, teléfono o correo…"><button class="btn btn-outline">Buscar</button>{% if q %}<a class="btn btn-ghost" href="/clientes">Limpiar</a>{% endif %}</form>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Cliente</th><th>Contacto</th><th>Tipo</th><th class="num">Compras</th><th class="num">Total comprado</th><th>Última compra</th></tr></thead>
+    <tbody>{% for c in customers %}{% set st = stats.get(c.id) %}<tr class="row-link" onclick="location.href='/clientes/{{ c.id }}'">
+      <td><div class="prod-cell"><span class="avatar sm">{{ c.name[:1]|upper }}</span><div><a href="/clientes/{{ c.id }}"><b>{{ c.name }}</b></a><small>{{ c.document or 'Sin documento' }}</small></div></div></td>
+      <td>{{ c.phone or '—' }}{% if c.email %}<small>{{ c.email }}</small>{% endif %}</td>
+      <td>{% if c.user_id %}<span class="badge status-confirmada">Cuenta web</span>{% else %}<span class="badge">Registro en caja</span>{% endif %}</td>
+      <td class="num">{{ st.count if st else 0 }}</td>
+      <td class="num"><b>{{ (st.total if st else 0)|currency }}</b></td>
+      <td>{{ st.last|localdt('%d/%m/%Y') if st else '—' }}</td>
+    </tr>{% else %}<tr><td colspan="6"><div class="empty-state small"><div class="empty-icon">👥</div><p>No hay clientes{% if q %} con esa búsqueda{% endif %}.</p></div></td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+<dialog id="new-customer" class="modal"><form class="form" method="post" action="/clientes">
+  <div class="modal-head"><h2>Nuevo cliente</h2><button type="button" class="x" data-close>✕</button></div>
+  {% with c=none %}{% include "_customer_form.html" %}{% endwith %}
+  <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
+</form></dialog>
+{% endblock %}
+{% block scripts %}<script src="/static/js/admin.js"></script>{% endblock %}

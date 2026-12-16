@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comprobante {{ sale.invoice_number }}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="receipt-body">
+  <div class="receipt-actions"><button class="btn btn-primary" onclick="window.print()">🖨 Imprimir</button><button class="btn btn-ghost" onclick="window.close()">Cerrar</button></div>
+  <article class="receipt">
+    <header>
+      <h1>{{ business.name }}</h1>
+      {% if business.ruc %}<p>RUC {{ business.ruc }}</p>{% endif %}
+      {% if business.address %}<p>{{ business.address }}</p>{% endif %}
+      {% if business.phone %}<p>Tel. {{ business.phone }}</p>{% endif %}
+      <h2>{{ 'NOTA DE PEDIDO' if sale.channel == 'web' else 'NOTA DE VENTA' }}</h2>
+      <p class="r-number">{{ sale.invoice_number }}</p>
+      {% if sale.status == 'anulada' %}<p class="r-void">ANULADA</p>{% endif %}
+    </header>
+    <dl>
+      <dt>Fecha</dt><dd>{{ sale.created_at|localdt }}</dd>
+      <dt>Cliente</dt><dd>{{ sale.customer_name or 'Venta general' }}</dd>
+      {% if sale.customer and sale.customer.document %}<dt>Doc.</dt><dd>{{ sale.customer.document }}</dd>{% endif %}
+      <dt>Atendido por</dt><dd>{{ sale.seller_name }}</dd>
+      <dt>Pago</dt><dd>{{ sale.payment_method }} ({{ sale.payment_status_label }})</dd>
+      {% if sale.delivery_method %}<dt>Entrega</dt><dd>{{ sale.delivery_label }}</dd>{% endif %}
+    </dl>
+    <table>
+      <thead><tr><th>Cant.</th><th>Descripción</th><th class="num">Importe</th></tr></thead>
+      <tbody>{% for i in sale.items %}<tr><td>{{ i.quantity }}</td><td>{{ i.product_name }}<br><small>{{ i.unit_price|currency }} c/u</small></td><td class="num">{{ i.line_total|currency }}</td></tr>{% endfor %}</tbody>
+    </table>
+    <div class="r-totals">
+      <div><span>Subtotal</span><span>{{ sale.subtotal|currency }}</span></div>
+      {% if sale.discount %}<div><span>Descuento</span><span>− {{ sale.discount|currency }}</span></div>{% endif %}
+      <div class="r-grand"><span>TOTAL</span><span>{{ sale.total|currency }}</span></div>
+    </div>
+    <footer><p>¡Gracias por su compra!</p><small>Documento interno, no válido como comprobante electrónico SUNAT.</small></footer>
+  </article>
+</body>
+</html>

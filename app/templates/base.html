@@ -1,32 +1,52 @@
+{% from "_macros.html" import flash %}
+{% set is_admin = current_user.role == 'admin' %}
+{% set path = request.url.path %}
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Sistema de Ventas{% endblock %}</title>
+  <meta name="theme-color" content="#14112b">
+  <title>{% block title %}Panel{% endblock %} · {{ business.name }}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/admin.css">
 </head>
-<body>
+<body class="admin">
+  <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">
   <aside class="sidebar">
-    <a class="brand" href="{% if current_user.role == 'admin' %}/{% else %}/ventas{% endif %}">Venta<span>Fácil</span></a>
-    <nav>
-      {% if current_user.role == 'admin' %}
-      <a href="/" class="{% if request.url.path == '/' %}active{% endif %}">▦ Panel</a>
-      <a href="/productos" class="{% if request.url.path == '/productos' %}active{% endif %}">◫ Productos</a>
-      <a href="/usuarios" class="{% if request.url.path == '/usuarios' %}active{% endif %}">♙ Usuarios</a>
+    <a class="logo light" href="{{ '/' if is_admin else '/ventas' }}"><span class="logo-mark">V</span><span class="logo-text">{{ business.name }}</span></a>
+    <nav class="side-nav">
+      <p class="side-label">Operación</p>
+      {% if is_admin %}<a href="/" class="{% if path == '/' %}active{% endif %}"><i>▦</i>Panel</a>{% endif %}
+      <a href="/ventas" class="{% if path == '/ventas' %}active{% endif %}"><i>⌁</i>Caja / Nueva venta</a>
+      <a href="/pedidos" class="{% if path == '/pedidos' %}active{% endif %}"><i>📦</i>Pedidos web</a>
+      <a href="/historial" class="{% if path.startswith('/historial') %}active{% endif %}"><i>🧾</i>Ventas</a>
+      <a href="/clientes" class="{% if path.startswith('/clientes') %}active{% endif %}"><i>👥</i>Clientes</a>
+      {% if is_admin %}
+      <p class="side-label">Catálogo</p>
+      <a href="/productos" class="{% if path == '/productos' %}active{% endif %}"><i>🏷</i>Productos y precios</a>
+      <a href="/inventario" class="{% if path == '/inventario' %}active{% endif %}"><i>📋</i>Inventario</a>
+      <p class="side-label">Negocio</p>
+      <a href="/reportes" class="{% if path == '/reportes' %}active{% endif %}"><i>📈</i>Reportes</a>
+      <a href="/usuarios" class="{% if path == '/usuarios' %}active{% endif %}"><i>🔐</i>Usuarios</a>
       {% endif %}
-      <a href="/ventas" class="{% if request.url.path == '/ventas' %}active{% endif %}">▣ Nueva venta</a>
+      <a href="/tienda" target="_blank"><i>🏬</i>Ver tienda ↗</a>
     </nav>
-    <div class="user-menu">
-      <div class="user-avatar">{{ current_user.display_name[:1]|upper }}</div>
-      <div><b>{{ current_user.display_name }}</b><small>{% if current_user.role == 'admin' %}Administrador{% else %}Usuario de ventas{% endif %}</small></div>
-      <form method="post" action="/salir"><button title="Cerrar sesión" type="submit">↪</button></form>
+    <div class="side-user">
+      <a href="/cuenta" class="avatar">{{ current_user.display_name[:1]|upper }}</a>
+      <a href="/cuenta" class="side-user-name"><b>{{ current_user.display_name }}</b><small>{{ role_labels[current_user.role] }}</small></a>
+      <form method="post" action="/salir"><button title="Cerrar sesión" type="submit">⏻</button></form>
     </div>
   </aside>
-  <main class="content">
-    <header><div><p class="eyebrow">{% if current_user.role == 'admin' %}ADMINISTRACIÓN DEL NEGOCIO{% else %}PUNTO DE VENTA{% endif %}</p><h1>{% block heading %}{% endblock %}</h1></div><a class="button primary" href="/ventas">+ Registrar venta</a></header>
-    {% if request.query_params.get('ok') %}<div class="alert success">{{ request.query_params.get('ok') }}</div>{% endif %}
-    {% if request.query_params.get('error') %}<div class="alert error">{{ request.query_params.get('error') }}</div>{% endif %}
+  <label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>
+  <main class="admin-main">
+    <header class="admin-top">
+      <label for="nav-toggle" class="burger" aria-label="Abrir menú">☰</label>
+      <div class="admin-title"><p class="eyebrow">{% block eyebrow %}{{ 'Administración' if is_admin else 'Punto de venta' }}{% endblock %}</p><h1>{% block heading %}{% endblock %}</h1></div>
+      <div class="admin-top-actions">{% block actions %}<a class="btn btn-primary" href="/ventas">+ Nueva venta</a>{% endblock %}</div>
+    </header>
+    {{ flash(request) }}
     {% block content %}{% endblock %}
   </main>
   {% block scripts %}{% endblock %}

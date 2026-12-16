@@ -1,0 +1,5 @@
+<label>Nombre o razón social *<input name="name" required maxlength="160" value="{{ c.name if c else '' }}"></label>
+<div class="grid-2"><label>DNI / RUC<input name="document" maxlength="20" value="{{ (c.document or '') if c else '' }}"></label><label>Teléfono<input name="phone" maxlength="30" value="{{ (c.phone or '') if c else '' }}"></label></div>
+<label>Correo<input name="email" type="email" maxlength="160" value="{{ (c.email or '') if c else '' }}"></label>
+<label>Dirección<input name="address" maxlength="255" value="{{ (c.address or '') if c else '' }}"></label>
+<label>Notas<textarea name="notes" rows="2">{{ (c.notes or '') if c else '' }}</textarea></label>

@@ -1,0 +1,73 @@
+{% from "_macros.html" import flash %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5b2bff">
+  <title>{% block title %}{{ business.name }} · Tienda en línea{% endblock %}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="stylesheet" href="/static/css/store.css">
+</head>
+<body class="store">
+  <div class="topbar">
+    <span>🚚 Envío a domicilio o recojo en tienda</span>
+    <span>🔒 Compra segura</span>
+    <span>⭐ Opiniones reales de clientes</span>
+  </div>
+  <header class="store-header">
+    <div class="store-header-inner">
+      <a class="logo" href="/tienda"><span class="logo-mark">V</span><span class="logo-text">{{ business.name }}</span></a>
+      <form class="searchbar" action="/tienda" method="get" role="search">
+        <input name="q" type="search" value="{{ q|default('') }}" placeholder="¿Qué estás buscando hoy?" aria-label="Buscar productos" autocomplete="off">
+        <button type="submit" aria-label="Buscar">🔍</button>
+      </form>
+      <nav class="header-actions">
+        <a href="/favoritos" class="hicon" title="Favoritos">♥<b class="count" data-fav-count hidden>0</b><span>Favoritos</span></a>
+        {% if current_user and current_user.role == 'customer' %}
+        <div class="account-menu">
+          <button class="hicon" type="button" aria-haspopup="true">👤<span>Hola, {{ current_user.display_name.split(' ')[0] }}</span></button>
+          <div class="dropdown">
+            <a href="/mis-pedidos">📦 Mis pedidos</a>
+            <a href="/favoritos">♥ Favoritos</a>
+            <a href="/cuenta">⚙ Mi cuenta</a>
+            <form method="post" action="/salir"><button type="submit">↪ Cerrar sesión</button></form>
+          </div>
+        </div>
+        {% elif current_user %}
+        <a class="hicon" href="/">⚙<span>Panel admin</span></a>
+        {% else %}
+        <a class="hicon" href="/login?area=customer&next={{ request.url.path|urlencode }}">👤<span>Ingresar</span></a>
+        {% endif %}
+        <a href="/carrito" class="hicon cart-link" title="Carrito">🛒<b class="count" data-cart-count hidden>0</b><span>Carrito</span></a>
+      </nav>
+    </div>
+    {% block catnav %}
+    {% if categories %}
+    <nav class="catnav"><div class="catnav-inner">
+      <a href="/tienda" class="{% if not category and not only_offers %}active{% endif %}">Todo</a>
+      <a href="/tienda?ofertas=1" class="hot {% if only_offers %}active{% endif %}">🔥 Ofertas</a>
+      {% for c in categories %}<a href="/tienda?categoria={{ c|urlencode }}" class="{% if c == category %}active{% endif %}">{{ c }}</a>{% endfor %}
+    </div></nav>
+    {% endif %}
+    {% endblock %}
+  </header>
+  <main class="store-main">
+    {{ flash(request) }}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="store-footer">
+    <div class="store-footer-inner">
+      <div><a class="logo" href="/tienda"><span class="logo-mark">V</span><span class="logo-text">{{ business.name }}</span></a><p>Tu tienda en línea de confianza.{% if business.address %}<br>{{ business.address }}{% endif %}</p></div>
+      <div><h4>Compras</h4><a href="/tienda?ofertas=1">Ofertas</a><a href="/carrito">Carrito</a><a href="/mis-pedidos">Mis pedidos</a></div>
+      <div><h4>Cuenta</h4><a href="/registro">Crear cuenta</a><a href="/login?area=customer">Ingresar</a><a href="/admin">Acceso administrador</a></div>
+      <div><h4>Contacto</h4>{% if business.phone %}<span>📞 {{ business.phone }}</span>{% endif %}{% if business.whatsapp %}<a href="https://wa.me/{{ business.whatsapp }}" target="_blank" rel="noopener">💬 WhatsApp</a>{% endif %}<span>🕘 Lun a Sáb · 9:00 a 19:00</span></div>
+    </div>
+    <p class="copy">© {{ business.name }} · Todos los derechos reservados</p>
+  </footer>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="/static/js/store.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

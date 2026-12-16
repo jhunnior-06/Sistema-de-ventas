@@ -1,26 +1,36 @@
-# Sistema de Ventas
+# VentaFácil · Sistema de ventas y tienda en línea
 
-Aplicación web en Python para administrar ventas y ofrecer compras con carrito desde el celular o computadora.
+Aplicación web en Python (FastAPI) con **tienda en línea tipo marketplace** para clientes y **panel de administración** para el negocio: productos, precios, ofertas, inventario, caja, pedidos, clientes, reportes y usuarios. Funciona en celular y computadora.
 
 ## Accesos
 
-| Perfil | Enlace | Funciones |
+| Perfil | Enlace | Qué puede hacer |
 |---|---|---|
-| Administrador | `/admin` | Registra ventas, gestiona productos, precios, inventario y cuentas. |
-| Cliente | `/cliente` | Crea su cuenta, ve el catálogo y confirma pedidos con carrito. |
+| Visitante | `/` o `/tienda` | Ver el catálogo, buscar, filtrar, ver ofertas, opiniones, favoritos y carrito. |
+| Cliente | `/login?area=customer` · `/registro` | Comprar (checkout con envío o recojo), seguir sus pedidos, cancelar pedidos pendientes, opinar sobre productos y editar sus datos. |
+| Vendedor | `/login?area=admin` | Caja (nueva venta), pedidos web, historial de ventas y clientes. |
+| Administrador | `/admin` · `/login?area=admin` | Todo lo anterior + productos, precios y ofertas, inventario, reportes y usuarios. |
 
-El administrador también cumple la función de vendedor, por lo que no hace falta crear una cuenta de vendedor independiente.
+## Funciones
 
-## Funciones implementadas
+**Tienda (clientes)**
+- Portada con banner, categorías, ofertas relámpago, más vendidos y destacados.
+- Búsqueda, filtro por categoría, solo ofertas y orden (relevancia, más vendidos, precio, nuevos, mejor valorados).
+- Página de producto con precio de oferta, % de descuento, stock, opiniones con estrellas y productos relacionados.
+- Favoritos y carrito guardados en el navegador; checkout con envío a domicilio o recojo en tienda.
+- Seguimiento del pedido paso a paso: Pedido recibido → Confirmado → En camino → Entregado.
+- Opiniones de 1 a 5 estrellas (una por cliente, con sello de "compra verificada").
 
-- Catálogo de productos, precios y control de existencias.
-- Carrito para ventas atendidas por el administrador.
-- Carrito de compras para clientes registrados.
-- Descuento automático de inventario al confirmar una venta o pedido.
-- Panel administrativo con ventas recientes.
-- Registro de clientes desde la web.
-- Diseño adaptable a celulares.
-- PostgreSQL mediante Neon para producción en Vercel.
+**Panel (negocio)**
+- Panel con ventas de hoy/mes, ganancia estimada, pedidos por atender, stock bajo y gráfico de 7 días.
+- Caja rápida: búsqueda o lector de código, filtros por categoría, descuento, cálculo de vuelto y comprobante imprimible.
+- Pedidos web en tablero por estado; avanzar estado y registrar el pago al entregar.
+- Historial de ventas con filtros, paginación, detalle, anulación (devuelve el stock) y exportación a CSV (Excel).
+- Productos: crear, editar, ocultar, eliminar, precio de oferta, destacado, imagen por URL.
+- Inventario: entradas (con costo), salidas, ajustes por conteo y kardex de movimientos.
+- Clientes: directorio, ficha con historial de compras y total comprado.
+- Reportes por rango de fechas: ventas, ganancia, margen, ticket promedio, por día, por método de pago, canal y categoría, y top de productos.
+- Usuarios con roles (administrador, vendedor, cliente), activar/desactivar y cambio de contraseña.
 
 ## Ejecutar en VS Code
 
@@ -28,17 +38,61 @@ El administrador también cumple la función de vendedor, por lo que no hace fal
 python -m venv .venv
 # Windows
 .venv\Scripts\activate
+# macOS / Linux
+source .venv/bin/activate
 
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
+python -m app.seed          # opcional: productos de ejemplo y cliente demo
 uvicorn app.main:app --reload
 ```
 
 Abre [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
-Para desarrollo local, el administrador inicial es:
+Usuarios de desarrollo local:
 
-- Usuario: `admin`
-- Contraseña: `admin123`
+- Administrador: `admin` / `admin123`
+- Cliente demo (si ejecutaste `app.seed`): `cliente` / `cliente123`
+
+## Pruebas y calidad
+
+```bash
+pytest -q          # pruebas automáticas de los flujos principales
+ruff check app tests
+```
+
+GitHub Actions ejecuta ambas en cada pull request (`.github/workflows/tests.yml`).
+
+## Estructura del código
+
+```
+app/
+  main.py          # crea la app y registra los módulos
+  config.py        # variables de entorno y constantes
+  database.py      # conexión y actualización automática del esquema
+  models.py        # tablas: usuarios, clientes, productos, ventas, inventario, reseñas
+  services.py      # reglas de negocio (ventas, anulaciones, stock, reportes)
+  deps.py          # sesión y permisos por rol
+  web.py           # plantillas y utilidades de las rutas
+  payments/        # pasarela de pago desacoplada (ver abajo)
+  routers/         # rutas por módulo: auth, dashboard, products, customers, users, sales, reports, store
+  templates/       # vistas Jinja2 (tienda, panel, acceso, comprobante)
+  static/          # CSS y JavaScript
+tests/             # pruebas con pytest
+```
+
+### Actualización de la base de datos
+
+Al iniciar, la app crea las tablas nuevas y agrega las columnas que falten (`app/database.py`, `NEW_COLUMNS`), así una base de datos existente en Neon se actualiza **sin perder datos**. Si el sistema crece, se recomienda migrar a Alembic.
+
+## Pasarela de pago (preparada)
+
+La tienda usa la interfaz `PaymentProvider` de `app/payments/`. Hoy está activo el proveedor `manual` (pago contra entrega, Yape/Plin o transferencia, que el administrador confirma al entregar). Para conectar Culqi, Mercado Pago, Niubiz o Stripe:
+
+1. Crea `app/payments/<proveedor>.py` con una clase que herede de `PaymentProvider` e implemente `start_payment` (y `handle_webhook` para confirmar pagos).
+2. Regístrala en `PROVIDERS` (`app/payments/__init__.py`).
+3. Define `PAYMENT_PROVIDER=<proveedor>` y sus llaves como variables de entorno.
+
+El checkout ya redirige a `redirect_url` si la pasarela la devuelve, y existe el endpoint `POST /api/pagos/webhook/{proveedor}`. Cada venta guarda `payment_status`, `payment_provider` y `payment_reference`.
 
 ## Despliegue en Vercel
 
@@ -46,8 +100,7 @@ En **Settings → Environment Variables** configura:
 
 - `DATABASE_URL` o las variables creadas automáticamente por Neon.
 - `SECRET_KEY`
-- `ADMIN_USERNAME`
-- `ADMIN_NAME`
-- `ADMIN_PASSWORD`
+- `ADMIN_USERNAME`, `ADMIN_NAME`, `ADMIN_PASSWORD`
+- Opcionales: `BUSINESS_NAME`, `BUSINESS_RUC`, `BUSINESS_ADDRESS`, `BUSINESS_PHONE`, `BUSINESS_WHATSAPP`, `APP_TIMEZONE`, `PAYMENT_PROVIDER`
 
 No uses SQLite en Vercel porque el almacenamiento de las funciones no es permanente.

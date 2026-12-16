@@ -1,41 +1,58 @@
 {% extends "base.html" %}
-{% block title %}Productos | Sistema de Ventas{% endblock %}
-{% block heading %}Productos e inventario{% endblock %}
+{% from "_macros.html" import product_image %}
+{% block title %}Productos{% endblock %}
+{% block heading %}Productos y precios{% endblock %}
+{% block actions %}<button class="btn btn-primary" type="button" data-open="#new-product">+ Nuevo producto</button>{% endblock %}
 {% block content %}
-<section class="two-columns">
-<form class="panel form-panel" method="post" action="/productos">
-  <div class="section-title"><div><h2>Nuevo producto</h2><p>Los campos con * son obligatorios.</p></div></div>
-  <label>Nombre *<input name="name" required maxlength="160" placeholder="Ej. Polo deportivo"></label>
-  <div class="grid-2"><label>Código<input name="code" maxlength="60" placeholder="SKU-001"></label><label>Categoría<input name="category" maxlength="100" placeholder="Ropa"></label></div>
-  <label>Descripción<textarea name="description" rows="2" placeholder="Detalle opcional"></textarea></label>
-  <div class="grid-2"><label>Precio de venta (S/) *<input name="sale_price" type="number" min="0" step="0.01" required></label><label>Precio de compra (S/)<input name="cost_price" type="number" min="0" step="0.01" value="0"></label></div>
-  <div class="grid-2"><label>Stock inicial *<input name="stock" type="number" min="0" value="0" required></label><label>Stock mínimo<input name="min_stock" type="number" min="0" value="5"></label></div>
-  <button class="button primary full" type="submit">Guardar producto</button>
-</form>
-<section class="panel">
-  <div class="section-title"><div><h2>Catálogo</h2><p>{{ products|length }} productos registrados.</p></div></div>
-  <div class="table-wrap"><table><thead><tr><th>Producto</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
-  {% for product in products %}<tr>
-    <td><b>{{ product.name }}</b><small>{{ product.code or 'Sin código' }}{% if product.category %} · {{ product.category }}{% endif %}</small></td>
-    <td>{{ product.sale_price|currency }}</td>
-    <td class="{% if product.stock <= product.min_stock %}stock-low{% endif %}">{{ product.stock }} uds.</td>
-    <td><span class="badge {% if product.active %}badge-green{% else %}badge-gray{% endif %}">{% if product.active %}Activo{% else %}Inactivo{% endif %}</span></td>
-    <td class="action-cell">
-      <form method="post" action="/productos/{{ product.id }}/estado"><button class="link-button" type="submit">{% if product.active %}Desactivar{% else %}Activar{% endif %}</button></form>
-      <details><summary>Editar</summary>
-        <form class="edit-form" method="post" action="/productos/{{ product.id }}/editar">
-          <label>Nombre<input name="name" value="{{ product.name }}" required maxlength="160"></label>
-          <div class="grid-2"><label>Código<input name="code" value="{{ product.code or '' }}" maxlength="60"></label><label>Categoría<input name="category" value="{{ product.category or '' }}" maxlength="100"></label></div>
-          <label>Descripción<textarea name="description" rows="2">{{ product.description or '' }}</textarea></label>
-          <div class="grid-2"><label>Precio venta<input name="sale_price" type="number" min="0" step="0.01" value="{{ product.sale_price }}" required></label><label>Precio compra<input name="cost_price" type="number" min="0" step="0.01" value="{{ product.cost_price }}" required></label></div>
-          <div class="grid-2"><label>Stock<input name="stock" type="number" min="0" value="{{ product.stock }}" required></label><label>Stock mínimo<input name="min_stock" type="number" min="0" value="{{ product.min_stock }}" required></label></div>
-          <button class="button primary" type="submit">Guardar cambios</button>
-        </form>
-      </details>
-      <form method="post" action="/productos/{{ product.id }}/eliminar" onsubmit="return confirm('¿Quitar este producto?');"><button class="link-button danger-link" type="submit">Eliminar</button></form>
-    </td>
-  </tr>{% else %}<tr><td colspan="5" class="muted">Agrega tu primer producto desde el formulario.</td></tr>{% endfor %}
-  </tbody></table></div>
+<datalist id="category-list">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+<section class="kpis kpis-sm">
+  <article class="kpi kpi-violet"><span>Productos</span><strong>{{ products|length }}</strong></article>
+  <article class="kpi kpi-pink"><span>En oferta</span><strong>{{ products|selectattr('has_offer')|list|length }}</strong></article>
+  <article class="kpi kpi-teal"><span>Valor del inventario (costo)</span><strong>{{ inventory_value|currency }}</strong></article>
 </section>
+<section class="card">
+  <form class="toolbar" method="get">
+    <input name="q" type="search" value="{{ q }}" placeholder="Buscar por nombre o código…">
+    <select name="categoria" onchange="this.form.submit()"><option value="">Todas las categorías</option>{% for c in categories %}<option {% if c == category %}selected{% endif %}>{{ c }}</option>{% endfor %}</select>
+    <button class="btn btn-outline" type="submit">Buscar</button>
+    {% if q or category %}<a class="btn btn-ghost" href="/productos">Limpiar</a>{% endif %}
+  </form>
+  <div class="table-wrap"><table class="products-table">
+    <thead><tr><th>Producto</th><th>Categoría</th><th class="num">Precio</th><th class="num">Costo</th><th class="num">Stock</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+    {% for p in products %}
+    <tr class="{% if not p.active %}row-muted{% endif %}">
+      <td><div class="prod-cell">{{ product_image(p, "mini") }}<div><b>{{ p.name }}</b><small>{{ p.code or 'Sin código' }}{% if p.featured %} · ⭐ Destacado{% endif %}</small></div></div></td>
+      <td>{{ p.category or '—' }}</td>
+      <td class="num">{% if p.has_offer %}<b class="hot">{{ p.price|currency }}</b><s class="muted">{{ p.sale_price|currency }}</s>{% else %}<b>{{ p.sale_price|currency }}</b>{% endif %}</td>
+      <td class="num muted">{{ p.cost_price|currency }}</td>
+      <td class="num"><span class="badge {% if p.stock == 0 %}status-anulada{% elif p.stock <= p.min_stock %}status-pendiente{% else %}status-completada{% endif %}">{{ p.stock }}</span></td>
+      <td><form method="post" action="/productos/{{ p.id }}/estado"><button class="switch {% if p.active %}on{% endif %}" type="submit" title="{{ 'Desactivar' if p.active else 'Activar' }}"><i></i><span>{{ 'Visible' if p.active else 'Oculto' }}</span></button></form></td>
+      <td class="actions">
+        <button class="btn btn-sm btn-outline" type="button" data-open="#edit-{{ p.id }}">Editar</button>
+        <a class="btn btn-sm btn-ghost" href="/inventario?producto={{ p.id }}" title="Movimientos">📋</a>
+        <form method="post" action="/productos/{{ p.id }}/eliminar" onsubmit='return confirm({{ ("¿Eliminar " ~ p.name ~ "? Si tiene ventas solo se ocultará.")|tojson }})'><button class="btn btn-sm btn-danger-ghost" type="submit" title="Eliminar">🗑</button></form>
+        <dialog id="edit-{{ p.id }}" class="modal">
+          <form class="form" method="post" action="/productos/{{ p.id }}/editar">
+            <div class="modal-head"><h2>Editar producto</h2><button type="button" class="x" data-close>✕</button></div>
+            {% with p=p %}{% include "_product_form.html" %}{% endwith %}
+            <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar cambios</button></div>
+          </form>
+        </dialog>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7"><div class="empty-state small"><div class="empty-icon">🏷</div><p>No hay productos{% if q or category %} con ese filtro{% endif %}.</p><button class="btn btn-primary" type="button" data-open="#new-product">Agregar producto</button></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
 </section>
+<dialog id="new-product" class="modal">
+  <form class="form" method="post" action="/productos">
+    <div class="modal-head"><h2>Nuevo producto</h2><button type="button" class="x" data-close>✕</button></div>
+    {% with p=none %}{% include "_product_form.html" %}{% endwith %}
+    <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar producto</button></div>
+  </form>
+</dialog>
 {% endblock %}
+{% block scripts %}<script src="/static/js/admin.js"></script>{% endblock %}

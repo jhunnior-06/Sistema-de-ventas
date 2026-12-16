@@ -1,32 +1,23 @@
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Iniciar sesión | VentaFácil</title><link rel="stylesheet" href="/static/css/app.css">
-</head>
-<body class="login-body">
-  <main class="login-card">
-    <a class="login-brand" href="/">Venta<span>Fácil</span></a>
-    {% if area == "customer" %}
-    <p class="eyebrow">COMPRAS EN LÍNEA</p><h1>Ingresa para comprar</h1>
-    <p>Usa tu cuenta de cliente para continuar con tu carrito.</p>
-    {% else %}
-    <p class="eyebrow">ADMINISTRACIÓN Y VENTAS</p><h1>Bienvenido</h1>
-    <p>Ingresa para vender, administrar productos y revisar el negocio.</p>
-    {% endif %}
-    {% if request.query_params.get('error') %}<div class="alert error">{{ request.query_params.get('error') }}</div>{% endif %}
-    {% if request.query_params.get('ok') %}<div class="alert success">{{ request.query_params.get('ok') }}</div>{% endif %}
-    <form method="post" action="/login">
-      <input type="hidden" name="area" value="{{ area }}">
-      <label>Usuario<input name="username" required autocomplete="username" autofocus placeholder="Ej. maria.compras"></label>
-      <label>Contraseña<input name="password" type="password" required autocomplete="current-password" placeholder="Tu contraseña"></label>
-      <button class="button primary full" type="submit">Ingresar</button>
-    </form>
-    {% if area == "customer" %}
-    <small class="login-help">¿Aún no tienes cuenta? <a href="/registro">Crear cuenta de cliente</a></small>
-    {% else %}
-    <small class="login-help"><a href="/cliente">Soy cliente, quiero comprar</a></small>
-    {% endif %}
-  </main>
-</body>
-</html>
+{% extends "auth_base.html" %}
+{% block title %}Iniciar sesión · {{ business.name }}{% endblock %}
+{% block bodyclass %}{% if area == 'admin' %}auth-admin{% endif %}{% endblock %}
+{% block art %}{% if area == 'admin' %}<h2>Panel de<br>administración</h2><p>Productos, precios, pedidos, caja e informes de tu negocio.</p>{% else %}<h2>¡Hola de nuevo!</h2><p>Ingresa para terminar tu compra y seguir tus pedidos.</p>{% endif %}{% endblock %}
+{% block content %}
+<div class="auth-tabs">
+  <a href="/login?area=customer{% if next %}&next={{ next|urlencode }}{% endif %}" class="{% if area == 'customer' %}active{% endif %}">🛍️ Cliente</a>
+  <a href="/login?area=admin" class="{% if area == 'admin' %}active{% endif %}">⚙ Administrador</a>
+</div>
+<h1>{% if area == 'admin' %}Acceso del negocio{% else %}Ingresa a tu cuenta{% endif %}</h1>
+<p class="muted">{% if area == 'admin' %}Para administradores y vendedores.{% else %}Usa tu usuario y contraseña de cliente.{% endif %}</p>
+<form class="form" method="post" action="/login">
+  <input type="hidden" name="area" value="{{ area }}">
+  <input type="hidden" name="next" value="{{ next }}">
+  <label>Usuario<input name="username" required autocomplete="username" autofocus placeholder="tu.usuario"></label>
+  <label>Contraseña<span class="pw"><input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="pw-toggle" aria-label="Mostrar contraseña" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password'">👁</button></span></label>
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Ingresar</button>
+</form>
+{% if area == 'customer' %}
+<p class="auth-foot">¿Nuevo aquí? <a href="/registro{% if next %}?next={{ next|urlencode }}{% endif %}">Crea tu cuenta gratis</a></p>
+{% endif %}
+<p class="auth-foot"><a href="/tienda">← Volver a la tienda</a></p>
+{% endblock %}

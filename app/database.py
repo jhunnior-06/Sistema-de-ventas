@@ -1,6 +1,6 @@
 import os
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 
@@ -48,7 +48,54 @@ def get_db():
         db.close()
 
 
+# Columnas agregadas después de la primera versión. create_all no modifica tablas
+# existentes, así que se añaden aquí para no perder los datos ya registrados.
+NEW_COLUMNS: dict[str, dict[str, str]] = {
+    "sales": {
+        "status": "VARCHAR(20) NOT NULL DEFAULT 'completada'",
+        "channel": "VARCHAR(20) NOT NULL DEFAULT 'tienda'",
+        "customer_id": "INTEGER REFERENCES customers(id) ON DELETE SET NULL",
+        "notes": "TEXT",
+        "cancelled_at": "TIMESTAMP",
+        "cancel_reason": "VARCHAR(255)",
+        "delivery_method": "VARCHAR(20)",
+        "shipping_address": "VARCHAR(255)",
+        "contact_phone": "VARCHAR(30)",
+        "updated_at": "TIMESTAMP",
+        "payment_status": "VARCHAR(20) NOT NULL DEFAULT 'pagado'",
+        "payment_provider": "VARCHAR(30)",
+        "payment_reference": "VARCHAR(120)",
+    },
+    "products": {
+        "image_url": "VARCHAR(500)",
+        "offer_price": "NUMERIC(12, 2)",
+        "featured": "BOOLEAN NOT NULL DEFAULT FALSE",
+    },
+    "sale_items": {
+        "unit_cost": "NUMERIC(12, 2)",
+    },
+}
+
+
+def upgrade_schema() -> None:
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    with engine.begin() as connection:
+        for table, columns in NEW_COLUMNS.items():
+            if table not in tables:
+                continue
+            existing = {column["name"] for column in inspector.get_columns(table)}
+            for name, definition in columns.items():
+                if name not in existing:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {definition}"))
+        if "sales" in tables:
+            # Las ventas web anteriores se identifican por su método de pago.
+            connection.execute(text(
+                "UPDATE sales SET channel = 'web' WHERE payment_method = 'Pedido web' AND channel = 'tienda'"
+            ))
+
+
 def init_db():
-    from app import models  # Registra los modelos antes de crear las tablas.
 
     Base.metadata.create_all(bind=engine)
+    upgrade_schema()

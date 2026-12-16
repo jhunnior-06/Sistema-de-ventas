@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% from "_macros.html" import order_steps, status_badge %}
+{% block title %}{{ sale.invoice_number }}{% endblock %}
+{% block eyebrow %}<a href="{{ '/pedidos' if sale.channel == 'web' else '/historial' }}">← {{ 'Pedidos web' if sale.channel == 'web' else 'Ventas' }}</a>{% endblock %}
+{% block heading %}{{ 'Pedido' if sale.channel == 'web' else 'Venta' }} {{ sale.invoice_number }}{% endblock %}
+{% block actions %}<a class="btn btn-outline" href="/comprobante/{{ sale.id }}" target="_blank">🧾 Comprobante</a>{% endblock %}
+{% block content %}
+{% if sale.channel == 'web' %}
+<section class="card">
+  <div class="card-head"><h2>Seguimiento</h2>{{ status_badge(sale) }}</div>
+  {{ order_steps(sale) }}
+  {% if sale.next_status %}
+  <form class="advance" method="post" action="/historial/{{ sale.id }}/avanzar">
+    {% if sale.next_status == 'completada' %}
+    <label>Pago recibido con<select name="payment_method">{% for m in payment_methods if m != 'Pedido web' %}<option>{{ m }}</option>{% endfor %}</select></label>
+    {% endif %}
+    <button class="btn btn-primary" type="submit">{{ {'confirmada': '✓ Confirmar pedido', 'enviada': '🚚 Marcar en camino', 'completada': '📦 Marcar entregado y pagado'}[sale.next_status] }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+<section class="split">
+  <article class="card">
+    <h2>Productos</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">P. unit.</th><th class="num">Importe</th></tr></thead>
+      <tbody>{% for i in sale.items %}<tr><td>{{ i.product_name }}</td><td class="num">{{ i.quantity }}</td><td class="num">{{ i.unit_price|currency }}</td><td class="num">{{ i.line_total|currency }}</td></tr>{% endfor %}</tbody>
+      <tfoot>
+        <tr><td colspan="3" class="num">Subtotal</td><td class="num">{{ sale.subtotal|currency }}</td></tr>
+        {% if sale.discount %}<tr><td colspan="3" class="num">Descuento</td><td class="num">− {{ sale.discount|currency }}</td></tr>{% endif %}
+        <tr class="grand"><td colspan="3" class="num">Total</td><td class="num">{{ sale.total|currency }}</td></tr>
+      </tfoot>
+    </table></div>
+  </article>
+  <article class="card">
+    <h2>Detalle</h2>
+    <dl class="dl">
+      <dt>Estado</dt><dd>{{ status_badge(sale) }}</dd>
+      <dt>Fecha</dt><dd>{{ sale.created_at|localdt }}</dd>
+      <dt>Cliente</dt><dd>{% if sale.customer %}<a href="/clientes/{{ sale.customer.id }}">{{ sale.customer.name }}</a>{% else %}{{ sale.customer_name or 'Venta general' }}{% endif %}</dd>
+      <dt>Vendedor</dt><dd>{{ sale.seller_name }}</dd>
+      <dt>Pago</dt><dd>{{ sale.payment_method }} · <span class="badge pay-{{ sale.payment_status }}">{{ sale.payment_status_label }}</span></dd>
+      {% if sale.delivery_method %}<dt>Entrega</dt><dd>{{ sale.delivery_label }}</dd>{% endif %}
+      {% if sale.shipping_address %}<dt>Dirección</dt><dd>{{ sale.shipping_address }}</dd>{% endif %}
+      {% if sale.contact_phone %}<dt>Teléfono</dt><dd>{{ sale.contact_phone }}{% set wa = sale.contact_phone|replace(' ', '')|replace('+', '') %} · <a href="https://wa.me/{{ wa if wa|length > 9 else '51' ~ wa }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</dd>
+      {% if sale.notes %}<dt>Nota</dt><dd>{{ sale.notes }}</dd>{% endif %}
+      {% if sale.status == 'anulada' %}<dt>Anulada</dt><dd>{{ sale.cancelled_at|localdt }}{% if sale.cancel_reason %} · {{ sale.cancel_reason }}{% endif %}</dd>{% endif %}
+    </dl>
+    {% if current_user.role == 'admin' and sale.status != 'anulada' %}
+    <details class="danger-zone">
+      <summary>Anular {{ 'pedido' if sale.channel == 'web' else 'venta' }}</summary>
+      <form method="post" action="/historial/{{ sale.id }}/anular" onsubmit="return confirm('¿Anular {{ sale.invoice_number }}? Los productos vuelven al inventario.')">
+        <label>Motivo<input name="reason" maxlength="255" placeholder="Ej. Cliente devolvió el producto"></label>
+        <button class="btn btn-danger" type="submit">Anular y devolver stock</button>
+      </form>
+    </details>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

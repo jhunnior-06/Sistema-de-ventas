@@ -1,0 +1,23 @@
+{% extends "store_base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Mis pedidos · {{ business.name }}{% endblock %}
+{% block content %}
+<h1 class="page-title">📦 Mis pedidos</h1>
+{% if orders %}
+<div class="order-list">
+  {% for o in orders %}
+  <a class="order-card" href="/mis-pedidos/{{ o.id }}">
+    <div class="order-card-head"><b>Pedido {{ o.invoice_number }}</b>{{ status_badge(o) }}</div>
+    <div class="order-card-body">
+      <div class="order-thumbs">{% for item in o.items[:4] %}<span class="pimg pimg-{{ item.product_id % 6 }} mini"><span>{{ item.product_name[:1]|upper }}</span></span>{% endfor %}{% if o.items|length > 4 %}<span class="more">+{{ o.items|length - 4 }}</span>{% endif %}</div>
+      <div><small class="muted">{{ o.created_at|localdt }}</small><br>{{ o.item_count }} {{ 'producto' if o.item_count == 1 else 'productos' }}</div>
+      <strong>{{ o.total|currency }}</strong>
+    </div>
+    {% if o.status != 'anulada' %}<div class="mini-progress"><i style="width: {{ ((o.step_index + 1) / order_flow|length * 100)|round }}%"></i></div>{% endif %}
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-state"><div class="empty-icon">📦</div><h3>Todavía no tienes pedidos</h3><p>Cuando compres, podrás seguir aquí cada paso de tu pedido.</p><a class="btn btn-primary" href="/tienda">Empezar a comprar</a></div>
+{% endif %}
+{% endblock %}

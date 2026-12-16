@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Inventario{% endblock %}
+{% block heading %}Inventario{% endblock %}
+{% block content %}
+<section class="split">
+  <form class="card form" method="post" action="/inventario/movimiento">
+    <h2>Registrar movimiento</h2>
+    <label>Producto<select name="product_id" required>{% for p in products %}<option value="{{ p.id }}" {% if selected and selected.id == p.id %}selected{% endif %}>{{ p.name }} — stock {{ p.stock }}</option>{% endfor %}</select></label>
+    <div class="radio-cards three">
+      <label><input type="radio" name="movement_type" value="entrada" checked><span>📥 <b>Entrada</b><small>Compra o reposición</small></span></label>
+      <label><input type="radio" name="movement_type" value="salida"><span>📤 <b>Salida</b><small>Merma, daño, uso</small></span></label>
+      <label><input type="radio" name="movement_type" value="ajuste"><span>⚖ <b>Ajuste</b><small>Conteo físico</small></span></label>
+    </div>
+    <div class="grid-2">
+      <label>Cantidad <small class="muted">(en ajuste: stock final)</small><input name="quantity" type="number" min="0" required value="1"></label>
+      <label>Nuevo costo unitario (S/)<input name="unit_cost" type="number" min="0" step="0.01" placeholder="Solo en entradas"></label>
+    </div>
+    <label>Nota<input name="note" maxlength="255" placeholder="Ej. Factura proveedor F001-123"></label>
+    <button class="btn btn-primary" type="submit">Guardar movimiento</button>
+  </form>
+  <section class="card">
+    <div class="card-head"><div><h2>Movimientos {% if selected %}de {{ selected.name }}{% endif %}</h2><p class="muted">Últimos 100 registros</p></div>{% if selected %}<a href="/inventario">Ver todos</a>{% endif %}</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th class="num">Cantidad</th><th class="num">Stock</th><th>Usuario / nota</th></tr></thead>
+      <tbody>{% for m in movements %}<tr>
+        <td><small>{{ m.created_at|localdt }}</small></td>
+        <td><a href="/inventario?producto={{ m.product_id }}">{{ m.product.name }}</a></td>
+        <td><span class="badge mv-{{ m.movement_type }}">{{ m.type_label }}</span></td>
+        <td class="num"><b class="{{ 'up' if m.quantity > 0 else 'down' }}">{{ '+' if m.quantity > 0 else '' }}{{ m.quantity }}</b></td>
+        <td class="num">{{ m.stock_after }}</td>
+        <td>{{ m.user_name }}{% if m.note %}<small>{{ m.note }}</small>{% endif %}</td>
+      </tr>{% else %}<tr><td colspan="6" class="muted">Sin movimientos registrados.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</section>
+{% endblock %}

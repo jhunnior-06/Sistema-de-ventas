@@ -1,0 +1,58 @@
+{% macro stars(value, count=None, size="") -%}
+<span class="stars {{ size }}" aria-label="{{ value }} de 5 estrellas" style="--rating: {{ value or 0 }}"><span class="stars-fill">★★★★★</span><span class="stars-bg">★★★★★</span></span>{% if count is not none %}<small class="stars-count">{{ value }} ({{ count }})</small>{% endif %}
+{%- endmacro %}
+
+{% macro product_image(product, class="") -%}
+<div class="pimg pimg-{{ product.id % 6 }} {{ class }}">
+  {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy" referrerpolicy="no-referrer">{% else %}<span>{{ product.name[:1]|upper }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro product_card(product, ratings={}, sold={}) -%}
+{% set r = ratings.get(product.id) %}
+<article class="pcard{% if product.stock <= 0 %} is-soldout{% endif %}" data-product-id="{{ product.id }}" data-name="{{ product.name }}">
+  <a class="pcard-media" href="/producto/{{ product.id }}">
+    {{ product_image(product) }}
+    {% if product.has_offer %}<span class="tag tag-hot">-{{ product.discount_percent }}%</span>{% elif product.featured %}<span class="tag tag-star">Destacado</span>{% endif %}
+    {% if product.stock <= 0 %}<span class="soldout">Agotado</span>{% endif %}
+  </a>
+  <button class="fav-btn" type="button" data-fav="{{ product.id }}" aria-label="Agregar a favoritos">♥</button>
+  <div class="pcard-body">
+    <a class="pcard-title" href="/producto/{{ product.id }}">{{ product.name }}</a>
+    <div class="pcard-price">
+      <strong>{{ product.price|currency }}</strong>
+      {% if product.has_offer %}<s>{{ product.sale_price|currency }}</s>{% endif %}
+    </div>
+    <div class="pcard-meta">
+      {% if r %}{{ stars(r[0]) }} <small>{{ r[0] }}</small>{% endif %}
+      {% if sold.get(product.id) %}<small>{{ sold.get(product.id) }} vendidos</small>{% endif %}
+    </div>
+    {% if product.stock > 0 %}
+    <button class="btn btn-cart" type="button" data-add-cart="{{ product.id }}" data-stock="{{ product.stock }}">Agregar al carrito</button>
+    {% else %}
+    <button class="btn btn-cart" type="button" disabled>Sin stock</button>
+    {% endif %}
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro status_badge(sale) -%}
+<span class="badge status-{{ sale.status or 'completada' }}">{% if sale.channel == 'web' and sale.status == 'completada' %}Entregado{% else %}{{ sale.status_label }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro flash(request) -%}
+{% if request.query_params.get('ok') %}<div class="alert success" role="status">✓ {{ request.query_params.get('ok') }}</div>{% endif %}
+{% if request.query_params.get('error') %}<div class="alert error" role="alert">⚠ {{ request.query_params.get('error') }}</div>{% endif %}
+{%- endmacro %}
+
+{% macro order_steps(sale) -%}
+{% if sale.status == 'anulada' %}
+<div class="steps cancelled"><div class="step done"><i>✕</i><span>Pedido anulado</span></div></div>
+{% else %}
+<ol class="steps">
+  {% for status in order_flow %}
+  <li class="step {% if loop.index0 < sale.step_index %}done{% elif loop.index0 == sale.step_index %}current{% endif %}"><i>{% if loop.index0 < sale.step_index or (loop.index0 == sale.step_index and loop.last) %}✓{% else %}{{ loop.index }}{% endif %}</i><span>{{ order_step_labels[status] }}</span></li>
+  {% endfor %}
+</ol>
+{% endif %}
+{%- endmacro %}

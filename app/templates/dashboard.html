@@ -1,17 +1,50 @@
 {% extends "base.html" %}
-{% block title %}Panel | Sistema de Ventas{% endblock %}
-{% block heading %}Resumen del negocio{% endblock %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Panel{% endblock %}
+{% block heading %}Hola, {{ current_user.display_name.split(' ')[0] }} 👋{% endblock %}
 {% block content %}
-<section class="stats">
-  <article><span>Ventas de hoy</span><strong>{{ sales_today|currency }}</strong><small>Facturación registrada hoy</small></article>
-  <article><span>Productos activos</span><strong>{{ product_count }}</strong><small>Disponibles en catálogo</small></article>
-  <article class="{% if low_stock %}warning{% endif %}"><span>Stock por revisar</span><strong>{{ low_stock }}</strong><small>Productos en mínimo o menos</small></article>
+<section class="kpis">
+  <article class="kpi kpi-violet">
+    <span>Ventas de hoy</span><strong>{{ today_total|currency }}</strong>
+    <small>{{ today_count }} {{ 'operación' if today_count == 1 else 'operaciones' }}{% if change is not none %} · <b class="{{ 'up' if change >= 0 else 'down' }}">{{ '▲' if change >= 0 else '▼' }} {{ change|abs }}%</b> vs ayer{% endif %}</small>
+  </article>
+  <article class="kpi kpi-pink"><span>Ventas del mes</span><strong>{{ month.total|currency }}</strong><small>Ganancia estimada {{ month.profit|currency }}</small></article>
+  <a class="kpi kpi-orange" href="/pedidos"><span>Pedidos web por atender</span><strong>{{ pending_orders }}</strong><small>Ir a pedidos →</small></a>
+  <a class="kpi kpi-teal {% if low_stock_count %}alerting{% endif %}" href="/inventario"><span>Stock bajo</span><strong>{{ low_stock_count }}</strong><small>{{ product_count }} productos activos · {{ customer_count }} clientes</small></a>
 </section>
-<section class="panel">
-  <div class="section-title"><div><h2>Ventas recientes</h2><p>Últimas operaciones registradas.</p></div><a href="/ventas">Ir a caja →</a></div>
-  {% if recent_sales %}
-  <div class="table-wrap"><table><thead><tr><th>Comprobante</th><th>Cliente</th><th>Vendedor</th><th>Pago</th><th>Fecha</th><th>Total</th></tr></thead>
-  <tbody>{% for sale in recent_sales %}<tr><td><b>{{ sale.invoice_number }}</b></td><td>{{ sale.customer_name or 'Venta general' }}</td><td>{{ sale.seller_name }}</td><td>{{ sale.payment_method }}</td><td>{{ sale.created_at.strftime('%d/%m/%Y %H:%M') }}</td><td>{{ sale.total|currency }}</td></tr>{% endfor %}</tbody></table></div>
-  {% else %}<div class="empty"><h3>Aún no hay ventas</h3><p>Registra tu primera operación para ver el resumen aquí.</p><a class="button primary" href="/ventas">Registrar venta</a></div>{% endif %}
+
+<section class="dash-grid">
+  <article class="card">
+    <div class="card-head"><div><h2>Últimos 7 días</h2><p class="muted">{{ week.total|currency }} en {{ week.count }} ventas</p></div><a href="/reportes">Ver reportes →</a></div>
+    <div class="bars">
+      {% for d in week.by_day %}
+      <div class="bar-col" title="{{ d.total|currency }}"><span class="bar-val">{{ d.total|currency }}</span><div class="bar-track"><i style="height: {{ (d.total / week_max * 100)|round(1) }}%"></i></div><small>{{ d.day.strftime('%d/%m') }}</small></div>
+      {% endfor %}
+    </div>
+  </article>
+  <article class="card">
+    <div class="card-head"><div><h2>Más vendidos del mes</h2></div></div>
+    {% if month.top_products %}
+    <ol class="rank">{% for p in month.top_products[:5] %}<li><span class="rank-n">{{ loop.index }}</span><b>{{ p.name }}</b><small>{{ p.quantity }} uds · {{ p.total|currency }}</small></li>{% endfor %}</ol>
+    {% else %}<p class="muted">Aún no hay ventas este mes.</p>{% endif %}
+  </article>
+</section>
+
+<section class="dash-grid">
+  <article class="card">
+    <div class="card-head"><div><h2>Ventas recientes</h2></div><a href="/historial">Ver todas →</a></div>
+    {% if recent_sales %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>Comprobante</th><th>Cliente</th><th>Canal</th><th>Estado</th><th class="num">Total</th></tr></thead>
+      <tbody>{% for s in recent_sales %}<tr class="row-link" onclick="location.href='/historial/{{ s.id }}'"><td><a href="/historial/{{ s.id }}"><b>{{ s.invoice_number }}</b></a><small>{{ s.created_at|localdt }}</small></td><td>{{ s.customer_name or 'Venta general' }}</td><td>{{ '🌐 Web' if s.channel == 'web' else '🏬 Caja' }}</td><td>{{ status_badge(s) }}</td><td class="num"><b>{{ s.total|currency }}</b></td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="empty-state small"><div class="empty-icon">🧾</div><p>Registra tu primera venta para verla aquí.</p><a class="btn btn-primary" href="/ventas">Ir a caja</a></div>{% endif %}
+  </article>
+  <article class="card">
+    <div class="card-head"><div><h2>Reponer stock</h2></div><a href="/inventario">Inventario →</a></div>
+    {% for p in low_stock %}
+    <div class="stock-row"><b>{{ p.name }}</b><span class="badge {{ 'status-anulada' if p.stock == 0 else 'status-pendiente' }}">{{ p.stock }} / mín. {{ p.min_stock }}</span></div>
+    {% else %}<p class="muted">✓ Todo el inventario está en orden.</p>{% endfor %}
+  </article>
 </section>
 {% endblock %}
