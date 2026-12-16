@@ -1,13 +1,9 @@
-[tool.ruff]
 line-length = 130
 target-version = "py312"
 
-[tool.ruff.lint]
+[lint]
 select = ["E", "F", "W", "I", "B"]
 ignore = ["B008"]  # FastAPI usa Depends()/Form() como valores por defecto.
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-
-[tool.ruff.lint.per-file-ignores]
+[lint.per-file-ignores]
 "app/seed.py" = ["E501"]
