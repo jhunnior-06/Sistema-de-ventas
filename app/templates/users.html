@@ -19,10 +19,10 @@
       <td><small>{{ u.created_at|localdt('%d/%m/%Y') }}</small></td>
       <td class="actions">{% if u.id != current_user.id %}
         <form method="post" action="/usuarios/{{ u.id }}/estado"><button class="btn btn-sm btn-outline" type="submit">{{ 'Desactivar' if u.active else 'Activar' }}</button></form>
-        <button class="btn btn-sm btn-ghost" type="button" data-open="#pw-{{ u.id }}" title="Cambiar contraseña">🔑</button>
-        <form method="post" action="/usuarios/{{ u.id }}/eliminar" onsubmit='return confirm({{ ("¿Eliminar la cuenta de " ~ u.display_name ~ "?")|tojson }})'><button class="btn btn-sm btn-danger-ghost" type="submit">🗑</button></form>
+        <button class="btn btn-sm btn-ghost" type="button" data-open="#pw-{{ u.id }}" title="Cambiar contraseña" aria-label="Cambiar contraseña">{{ icon("key") }}</button>
+        <form method="post" action="/usuarios/{{ u.id }}/eliminar" onsubmit='return confirm({{ ("¿Eliminar la cuenta de " ~ u.display_name ~ "?")|tojson }})'><button class="btn btn-sm btn-danger-ghost" type="submit" title="Eliminar" aria-label="Eliminar">{{ icon("trash") }}</button></form>
         <dialog id="pw-{{ u.id }}" class="modal small"><form class="form" method="post" action="/usuarios/{{ u.id }}/clave">
-          <div class="modal-head"><h2>Nueva contraseña</h2><button type="button" class="x" data-close>✕</button></div>
+          <div class="modal-head"><h2>Nueva contraseña</h2><button type="button" class="x" data-close aria-label="Cerrar">{{ icon("x") }}</button></div>
           <p class="muted">Para {{ u.display_name }} ({{ u.username }})</p>
           <label>Contraseña<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
           <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
@@ -32,7 +32,7 @@
   </table></div>
 </section>
 <dialog id="new-user" class="modal"><form class="form" method="post" action="/usuarios">
-  <div class="modal-head"><h2>Nueva cuenta</h2><button type="button" class="x" data-close>✕</button></div>
+  <div class="modal-head"><h2>Nueva cuenta</h2><button type="button" class="x" data-close aria-label="Cerrar">{{ icon("x") }}</button></div>
   <label>Nombre completo *<input name="display_name" required maxlength="160"></label>
   <div class="grid-2"><label>Usuario *<input name="username" required minlength="3" maxlength="60" pattern="[A-Za-z0-9._]+"></label><label>Rol<select name="role"><option value="user">Vendedor</option><option value="admin">Administrador</option><option value="customer">Cliente</option></select></label></div>
   <label>Contraseña *<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>

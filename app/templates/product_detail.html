@@ -16,15 +16,15 @@
       {% if sold %}<span class="dot">·</span><span>{{ sold }} vendidos</span>{% endif %}
     </div>
     <div class="pdp-price {% if product.has_offer %}is-offer{% endif %}">
-      {% if product.has_offer %}<span class="pdp-flash">⚡ Oferta</span>{% endif %}
+      {% if product.has_offer %}<span class="pdp-flash">{{ icon("zap") }}Oferta</span>{% endif %}
       <strong>{{ product.price|currency }}</strong>
       {% if product.has_offer %}<s>{{ product.sale_price|currency }}</s><em>Ahorras {{ (product.sale_price - product.price)|currency }}</em>{% endif %}
     </div>
     {% if product.description %}<p class="pdp-desc">{{ product.description }}</p>{% endif %}
     <ul class="pdp-perks">
-      <li>🚚 Envío a domicilio o recojo en tienda</li>
-      <li>🔒 Pago seguro al confirmar tu pedido</li>
-      <li>↩️ Atención directa del vendedor</li>
+      <li>{{ icon("truck") }}Envío a domicilio o recojo en tienda</li>
+      <li>{{ icon("lock") }}Pago seguro al confirmar tu pedido</li>
+      <li>{{ icon("chat") }}Atención directa del vendedor</li>
     </ul>
     {% if product.stock > 0 %}
     <div class="pdp-buy">
@@ -37,8 +37,8 @@
     </div>
     <div class="pdp-actions">
       <button class="btn btn-primary btn-lg" type="button" data-buy-now="{{ product.id }}" data-stock="{{ product.stock }}">Comprar ahora</button>
-      <button class="btn btn-outline btn-lg" type="button" data-add-cart="{{ product.id }}" data-stock="{{ product.stock }}" data-qty-input="#pdp-qty">🛒 Agregar al carrito</button>
-      <button class="btn btn-icon fav-btn static" type="button" data-fav="{{ product.id }}" aria-label="Favorito">♥</button>
+      <button class="btn btn-outline btn-lg" type="button" data-add-cart="{{ product.id }}" data-stock="{{ product.stock }}" data-qty-input="#pdp-qty">{{ icon("cart") }}Agregar al carrito</button>
+      <button class="btn btn-icon fav-btn static" type="button" data-fav="{{ product.id }}" aria-label="Favorito">{{ icon("heart") }}</button>
     </div>
     {% else %}
     <div class="alert error">Este producto está agotado por ahora.</div>
@@ -51,9 +51,13 @@
   <h2>Opiniones de clientes</h2>
   <div class="reviews-grid">
     <aside class="reviews-summary">
-      <div class="big-score">{{ rating[0] if rating[1] else '–' }}</div>
+      {% if rating[1] %}
+      <div class="big-score">{{ rating[0] }}</div>
       {{ stars(rating[0], size="lg") }}
       <p class="muted">{{ rating[1] }} {{ 'opinión' if rating[1] == 1 else 'opiniones' }}</p>
+      {% else %}
+      <div class="no-score">{{ icon("star") }}<div><b>Sin calificaciones</b><small>Este producto aún no tiene opiniones.</small></div></div>
+      {% endif %}
       {% for star, count in distribution.items() %}
       <div class="dist-row"><span>{{ star }} ★</span><div class="bar"><i style="width: {{ (count / reviews|length * 100) if reviews else 0 }}%"></i></div><small>{{ count }}</small></div>
       {% endfor %}
@@ -67,18 +71,18 @@
         <button class="btn btn-primary" type="submit">Publicar opinión</button>
       </form>
       {% elif not current_user %}
-      <p class="muted"><a href="/login?area=customer&next=/producto/{{ product.id }}">Ingresa</a> para dejar tu opinión.</p>
+      <p class="muted"><a href="/login?next=/producto/{{ product.id }}">Ingresa</a> para dejar tu opinión.</p>
       {% endif %}
     </aside>
     <div class="reviews-list">
       {% for r in reviews %}
       <article class="review">
-        <header><span class="avatar">{{ r.author_name[:1]|upper }}</span><div><b>{{ r.author_name }}</b>{% if r.verified %}<small class="verified">✔ Compra verificada</small>{% endif %}<br>{{ stars(r.rating) }} <small class="muted">{{ r.created_at|localdt('%d/%m/%Y') }}</small></div></header>
+        <header><span class="avatar">{{ r.author_name[:1]|upper }}</span><div><b>{{ r.author_name }}</b>{% if r.verified %}<small class="verified">{{ icon("check") }}Compra verificada</small>{% endif %}<br>{{ stars(r.rating) }} <small class="muted">{{ r.created_at|localdt('%d/%m/%Y') }}</small></div></header>
         {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
         {% if current_user and current_user.role == 'admin' %}<form method="post" action="/resenas/{{ r.id }}/eliminar" onsubmit="return confirm('¿Eliminar esta reseña?')"><button class="link danger" type="submit">Eliminar reseña</button></form>{% endif %}
       </article>
       {% else %}
-      <div class="empty-state small"><div class="empty-icon">💬</div><p>Aún no hay opiniones. ¡Sé el primero en opinar!</p></div>
+      <div class="empty-state small"><div class="empty-icon">{{ icon("chat") }}</div><p>Aún no hay opiniones. ¡Sé el primero en opinar!</p></div>
       {% endfor %}
     </div>
   </div>

@@ -6,7 +6,7 @@
 {% block content %}
 <section class="pos">
   <div class="card pos-products">
-    <div class="pos-search"><input id="pos-search" type="search" placeholder="🔍 Buscar producto o escanear código…" autocomplete="off" autofocus></div>
+    <div class="pos-search">{{ icon("search") }}<input id="pos-search" type="search" placeholder="Buscar producto o escanear código…" autocomplete="off" autofocus></div>
     <div id="pos-cats" class="chips"></div>
     <div id="product-list" class="pos-grid">
       {% for p in products %}
@@ -17,11 +17,11 @@
         <small class="{% if p.stock <= p.min_stock %}stock-warn{% endif %}">{{ p.stock }} en stock</small>
       </button>
       {% else %}
-      <div class="empty-state small"><div class="empty-icon">🏷</div><p>No hay productos con stock.</p>{% if current_user.role == 'admin' %}<a class="btn btn-primary" href="/productos">Agregar productos</a>{% endif %}</div>
+      <div class="empty-state small"><div class="empty-icon">{{ icon("tag") }}</div><p>No hay productos con stock.</p>{% if current_user.role == 'admin' %}<a class="btn btn-primary" href="/productos">Agregar productos</a>{% endif %}</div>
       {% endfor %}
     </div>
   </div>
-  <aside class="card pos-ticket">
+  <aside id="ticket" class="card pos-ticket">
     <div class="card-head"><h2>Ticket</h2><button id="clear-cart" class="btn btn-sm btn-ghost" type="button">Vaciar</button></div>
     <div id="cart-items" class="ticket-items"></div>
     <div class="ticket-fields">
@@ -43,10 +43,11 @@
     <button id="confirm-sale" class="btn btn-primary btn-lg btn-block" type="button">Cobrar</button>
   </aside>
 </section>
+<a href="#ticket" class="pos-mobile-bar" id="pos-mobile-bar" hidden>{{ icon("cart") }}<span id="pos-bar-count">0 productos</span><strong id="pos-bar-total">S/ 0.00</strong><em>Cobrar {{ icon("arrow-right") }}</em></a>
 <dialog id="sale-done" class="modal small">
   <div class="done">
-    <div class="done-icon">✓</div><h2>¡Venta registrada!</h2><p id="done-text"></p>
-    <div class="modal-foot center"><a id="done-receipt" class="btn btn-outline" target="_blank" href="#">🧾 Imprimir comprobante</a><button class="btn btn-primary" type="button" data-close>Nueva venta</button></div>
+    <div class="done-icon">{{ icon("check") }}</div><h2>¡Venta registrada!</h2><p id="done-text"></p>
+    <div class="modal-foot center"><a id="done-receipt" class="btn btn-outline" target="_blank" href="#">{{ icon("printer") }}Imprimir comprobante</a><button class="btn btn-primary" type="button" data-close>Nueva venta</button></div>
   </div>
 </dialog>
 {% endblock %}

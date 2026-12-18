@@ -9,7 +9,7 @@
     <p>Precios increíbles, ofertas todos los días y entrega rápida.</p>
     <div class="hero-cta">
       <a class="btn btn-light" href="#catalogo">Ver productos</a>
-      {% if offers %}<a class="btn btn-ghost-light" href="/tienda?ofertas=1">🔥 Ver ofertas</a>{% endif %}
+      {% if offers %}<a class="btn btn-ghost-light" href="/tienda?ofertas=1">{{ icon("flame") }}Ver ofertas</a>{% endif %}
     </div>
     <div class="hero-bubbles" aria-hidden="true"><i></i><i></i><i></i></div>
   </div>
@@ -19,31 +19,39 @@
   </div>
 </section>
 
+<section class="perks" aria-label="Beneficios">
+  <div class="perk"><span>{{ icon("truck") }}</span><div><b>Envío o recojo</b><small>Tú eliges cómo recibirlo</small></div></div>
+  <div class="perk"><span>{{ icon("shield") }}</span><div><b>Compra segura</b><small>Pagas al confirmar tu pedido</small></div></div>
+  <div class="perk"><span>{{ icon("package") }}</span><div><b>Sigue tu pedido</b><small>Paso a paso, desde tu cuenta</small></div></div>
+  <div class="perk"><span>{{ icon("chat") }}</span><div><b>Atención directa</b><small>Habla con el vendedor</small></div></div>
+</section>
+
 {% if categories %}
+<h2 class="section-title">Explora por categoría</h2>
 <section class="cat-tiles">
   {% for c in categories[:8] %}
-  <a class="cat-tile ct-{{ loop.index0 % 6 }}" href="/tienda?categoria={{ c|urlencode }}"><span>{{ c[:1]|upper }}</span><b>{{ c }}</b></a>
+  <a class="cat-tile ct-{{ loop.index0 % 6 }}" href="/tienda?categoria={{ c|urlencode }}"><span>{{ icon(category_icon(c)) }}</span><b>{{ c }}</b></a>
   {% endfor %}
 </section>
 {% endif %}
 
 {% if offers %}
 <section class="shelf shelf-hot">
-  <div class="shelf-head"><h2>⚡ Ofertas relámpago</h2><a href="/tienda?ofertas=1">Ver todas →</a></div>
+  <div class="shelf-head"><h2><span class="shelf-ic hot">{{ icon("zap") }}</span>Ofertas relámpago</h2><a href="/tienda?ofertas=1">Ver todas →</a></div>
   <div class="shelf-row">{% for p in offers %}{{ product_card(p, ratings, sold) }}{% endfor %}</div>
 </section>
 {% endif %}
 
 {% if best_sellers %}
 <section class="shelf">
-  <div class="shelf-head"><h2>🏆 Más vendidos</h2><a href="/tienda?orden=vendidos">Ver más →</a></div>
+  <div class="shelf-head"><h2><span class="shelf-ic gold">{{ icon("trophy") }}</span>Más vendidos</h2><a href="/tienda?orden=vendidos">Ver más →</a></div>
   <div class="shelf-row">{% for p in best_sellers %}{{ product_card(p, ratings, sold) }}{% endfor %}</div>
 </section>
 {% endif %}
 
 {% if featured %}
 <section class="shelf">
-  <div class="shelf-head"><h2>✨ Destacados para ti</h2></div>
+  <div class="shelf-head"><h2><span class="shelf-ic">{{ icon("sparkles") }}</span>Destacados para ti</h2></div>
   <div class="shelf-row">{% for p in featured %}{{ product_card(p, ratings, sold) }}{% endfor %}</div>
 </section>
 {% endif %}
@@ -52,7 +60,7 @@
 <section id="catalogo" class="catalog">
   <div class="catalog-head">
     <div>
-      <h2>{% if q %}Resultados para “{{ q }}”{% elif category %}{{ category }}{% elif only_offers %}🔥 Ofertas{% else %}Todos los productos{% endif %}</h2>
+      <h2>{% if q %}Resultados para “{{ q }}”{% elif category %}{{ category }}{% elif only_offers %}Ofertas{% else %}Todos los productos{% endif %}</h2>
       <p class="muted">{{ products|length }} {{ 'producto' if products|length == 1 else 'productos' }}</p>
     </div>
     <form class="sortbar" method="get" action="/tienda">
@@ -71,7 +79,7 @@
   <div class="grid-products">{% for p in products %}{{ product_card(p, ratings, sold) }}{% endfor %}</div>
   {% else %}
   <div class="empty-state">
-    <div class="empty-icon">🔎</div>
+    <div class="empty-icon">{{ icon("search") }}</div>
     <h3>No encontramos productos</h3>
     <p>Prueba con otras palabras o revisa todas las categorías.</p>
     <a class="btn btn-primary" href="/tienda">Ver todo el catálogo</a>

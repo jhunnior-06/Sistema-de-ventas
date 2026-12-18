@@ -6,6 +6,7 @@ from urllib.parse import quote, urlencode
 from fastapi import Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 
 from app.config import BUSINESS, ROLE_LABELS
 from app.models import (
@@ -27,6 +28,41 @@ def format_currency(value) -> str:
     return f"S/ {Decimal(value or 0):,.2f}"
 
 
+# Palabras clave -> icono para mostrar cada categoría sin depender de imágenes.
+CATEGORY_ICONS = (
+    (("tecno", "electr", "celular", "audio", "comput"), "headphones"),
+    (("belleza", "cuidado", "cosm", "maquill"), "sparkles"),
+    (("deport", "fitness", "gym"), "dumbbell"),
+    (("hogar", "casa", "mueble", "decor"), "sofa"),
+    (("moda", "ropa", "calzado", "vestir"), "shirt"),
+    (("comida", "aliment", "bebida", "cocina", "abarrote"), "utensils"),
+    (("libro", "escolar", "oficina", "papel"), "book"),
+    (("juguete", "juego", "gamer"), "gamepad"),
+    (("bebé", "bebe", "niño", "infantil"), "baby"),
+    (("mascota",), "paw"),
+    (("auto", "moto", "vehí"), "car"),
+    (("salud", "farmacia"), "pill"),
+    (("herramienta", "ferreter"), "wrench"),
+)
+
+
+def category_icon(category: str | None) -> str:
+    name = (category or "").lower()
+    for keywords, icon_name in CATEGORY_ICONS:
+        if any(word in name for word in keywords):
+            return icon_name
+    return "tag"
+
+
+def icon(name: str, cls: str = "", label: str | None = None) -> Markup:
+    """Icono SVG del sprite /static/icons.svg (hereda el color del texto)."""
+    aria = f'role="img" aria-label="{escape(label)}"' if label else 'aria-hidden="true"'
+    return Markup(
+        f'<svg class="ic {escape(cls)}" {aria} focusable="false">'
+        f'<use href="/static/icons.svg#{escape(name)}"></use></svg>'
+    )
+
+
 def format_datetime(value, fmt: str = "%d/%m/%Y %H:%M") -> str:
     local = to_local(value)
     return local.strftime(fmt) if local else ""
@@ -38,7 +74,7 @@ templates.env.globals.update(
     business=BUSINESS, role_labels=ROLE_LABELS, payment_methods=PAYMENT_METHODS,
     sale_statuses=SALE_STATUSES, movement_types=MOVEMENT_TYPES, order_flow=ORDER_FLOW,
     order_step_labels=ORDER_STEP_LABELS, delivery_methods=DELIVERY_METHODS,
-    payment_statuses=PAYMENT_STATUSES,
+    payment_statuses=PAYMENT_STATUSES, icon=icon, category_icon=category_icon,
 )
 
 

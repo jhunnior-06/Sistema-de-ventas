@@ -1,4 +1,6 @@
 """Sesión del usuario y control de acceso por rol."""
+from urllib.parse import quote
+
 from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
@@ -19,8 +21,12 @@ def session_user(request: Request, db: Session) -> User | None:
     return user
 
 
-def login_redirect(area: str | None = None) -> RedirectResponse:
-    return RedirectResponse(f"/login?area={area}" if area else "/login", status_code=303)
+def login_redirect(next_path: str | None = None) -> RedirectResponse:
+    """Un solo inicio de sesión para todos: el rol de la cuenta decide a dónde entra."""
+    target = "/login"
+    if next_path and next_path not in ("/", "/login"):
+        target += f"?next={quote(next_path)}"
+    return RedirectResponse(target, status_code=303)
 
 
 def access_area_for_host(request: Request) -> str | None:
@@ -48,7 +54,7 @@ class Redirect(Exception):
 def require_admin(request: Request, db: Session) -> User:
     user = session_user(request, db)
     if not user:
-        raise Redirect(login_redirect("admin"))
+        raise Redirect(login_redirect(request.url.path))
     if user.role != "admin":
         raise Redirect(RedirectResponse(home_for(user), status_code=303))
     return user
@@ -57,7 +63,7 @@ def require_admin(request: Request, db: Session) -> User:
 def require_staff(request: Request, db: Session) -> User:
     user = session_user(request, db)
     if not user:
-        raise Redirect(login_redirect("admin"))
+        raise Redirect(login_redirect(request.url.path))
     if user.role not in STAFF_ROLES:
         raise Redirect(RedirectResponse(home_for(user), status_code=303))
     return user
@@ -66,7 +72,7 @@ def require_staff(request: Request, db: Session) -> User:
 def require_customer(request: Request, db: Session) -> User:
     user = session_user(request, db)
     if not user:
-        raise Redirect(login_redirect("customer"))
+        raise Redirect(login_redirect(request.url.path))
     if user.role != "customer":
         raise Redirect(RedirectResponse(home_for(user), status_code=303))
     return user

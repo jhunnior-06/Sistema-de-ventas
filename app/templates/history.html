@@ -21,11 +21,11 @@
       <td>{{ s.created_at|localdt }}</td>
       <td>{{ s.customer_name or 'Venta general' }}</td>
       <td>{{ s.seller_name }}</td>
-      <td>{{ '🌐 Web' if s.channel == 'web' else '🏬 Caja' }}</td>
+      <td>{% if s.channel == 'web' %}<span class="channel">{{ icon('globe') }}Web</span>{% else %}<span class="channel">{{ icon('store') }}Caja</span>{% endif %}</td>
       <td>{{ s.payment_method }}</td>
       <td>{{ status_badge(s) }}</td>
       <td class="num"><b>{{ s.total|currency }}</b></td>
-    </tr>{% else %}<tr><td colspan="8"><div class="empty-state small"><div class="empty-icon">🧾</div><p>No hay ventas con esos filtros.</p></div></td></tr>{% endfor %}</tbody>
+    </tr>{% else %}<tr><td colspan="8"><div class="empty-state small"><div class="empty-icon">{{ icon("receipt") }}</div><p>No hay ventas con esos filtros.</p></div></td></tr>{% endfor %}</tbody>
   </table></div>
   {% if pages > 1 %}
   <nav class="pager">

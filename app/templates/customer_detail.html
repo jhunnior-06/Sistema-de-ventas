@@ -35,7 +35,7 @@
   </article>
 </section>
 <dialog id="edit-customer" class="modal"><form class="form" method="post" action="/clientes/{{ customer.id }}/editar">
-  <div class="modal-head"><h2>Editar cliente</h2><button type="button" class="x" data-close>✕</button></div>
+  <div class="modal-head"><h2>Editar cliente</h2><button type="button" class="x" data-close aria-label="Cerrar">{{ icon("x") }}</button></div>
   {% with c=customer %}{% include "_customer_form.html" %}{% endwith %}
   <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
 </form></dialog>

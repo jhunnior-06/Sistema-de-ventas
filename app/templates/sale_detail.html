@@ -3,7 +3,7 @@
 {% block title %}{{ sale.invoice_number }}{% endblock %}
 {% block eyebrow %}<a href="{{ '/pedidos' if sale.channel == 'web' else '/historial' }}">← {{ 'Pedidos web' if sale.channel == 'web' else 'Ventas' }}</a>{% endblock %}
 {% block heading %}{{ 'Pedido' if sale.channel == 'web' else 'Venta' }} {{ sale.invoice_number }}{% endblock %}
-{% block actions %}<a class="btn btn-outline" href="/comprobante/{{ sale.id }}" target="_blank">🧾 Comprobante</a>{% endblock %}
+{% block actions %}<a class="btn btn-outline" href="/comprobante/{{ sale.id }}" target="_blank">{{ icon("receipt") }}Comprobante</a>{% endblock %}
 {% block content %}
 {% if sale.channel == 'web' %}
 <section class="card">
@@ -14,7 +14,7 @@
     {% if sale.next_status == 'completada' %}
     <label>Pago recibido con<select name="payment_method">{% for m in payment_methods if m != 'Pedido web' %}<option>{{ m }}</option>{% endfor %}</select></label>
     {% endif %}
-    <button class="btn btn-primary" type="submit">{{ {'confirmada': '✓ Confirmar pedido', 'enviada': '🚚 Marcar en camino', 'completada': '📦 Marcar entregado y pagado'}[sale.next_status] }}</button>
+    <button class="btn btn-primary" type="submit">{{ icon({'confirmada': 'check', 'enviada': 'truck', 'completada': 'package'}[sale.next_status]) }}{{ {'confirmada': 'Confirmar pedido', 'enviada': 'Marcar en camino', 'completada': 'Marcar entregado y pagado'}[sale.next_status] }}</button>
   </form>
   {% endif %}
 </section>

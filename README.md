@@ -7,9 +7,11 @@ Aplicación web en Python (FastAPI) con **tienda en línea tipo marketplace** pa
 | Perfil | Enlace | Qué puede hacer |
 |---|---|---|
 | Visitante | `/` o `/tienda` | Ver el catálogo, buscar, filtrar, ver ofertas, opiniones, favoritos y carrito. |
-| Cliente | `/login?area=customer` · `/registro` | Comprar (checkout con envío o recojo), seguir sus pedidos, cancelar pedidos pendientes, opinar sobre productos y editar sus datos. |
-| Vendedor | `/login?area=admin` | Caja (nueva venta), pedidos web, historial de ventas y clientes. |
-| Administrador | `/admin` · `/login?area=admin` | Todo lo anterior + productos, precios y ofertas, inventario, reportes y usuarios. |
+| Cliente | `/login` · `/registro` (crea su propia cuenta) | Comprar (checkout con envío o recojo), seguir sus pedidos, cancelar pedidos pendientes, opinar sobre productos y editar sus datos. |
+| Vendedor | `/login` (la cuenta la crea el administrador en **Usuarios**) | Caja (nueva venta), pedidos web, historial de ventas y clientes. |
+| Administrador | `/login` (`/admin` también lleva ahí) | Todo lo anterior + productos, precios y ofertas, inventario, reportes y usuarios. |
+
+Hay **un solo inicio de sesión** para todos: el rol de la cuenta decide si entra a la tienda, a la caja o al panel.
 
 ## Funciones
 

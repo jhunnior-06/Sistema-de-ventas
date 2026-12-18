@@ -12,11 +12,13 @@
   <section class="auth-art">
     <a class="logo light" href="/tienda"><span class="logo-mark">V</span><span class="logo-text">{{ business.name }}</span></a>
     <div class="auth-art-copy">{% block art %}<h2>Vende más.<br>Compra fácil.</h2><p>Tienda en línea, caja, inventario y reportes en un solo lugar.</p>{% endblock %}</div>
+    {% block floating %}
     <div class="auth-floating" aria-hidden="true">
-      <div class="float-card fc1">🛍️ <b>Nuevo pedido</b><small>P-000128 · S/ 189.90</small></div>
-      <div class="float-card fc2">⭐ 4.9 <small>Opiniones de clientes</small></div>
-      <div class="float-card fc3">📈 +32% <small>ventas este mes</small></div>
+      <div class="float-card fc1">{{ icon("bag") }}<b>Nuevo pedido</b><small>P-000128 · S/ 189.90</small></div>
+      <div class="float-card fc2">{{ icon("star") }}4.9 <small>Opiniones de clientes</small></div>
+      <div class="float-card fc3">{{ icon("trend-up") }}+32% <small>ventas este mes</small></div>
     </div>
+    {% endblock %}
   </section>
   <main class="auth-panel">
     <div class="auth-card">

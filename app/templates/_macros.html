@@ -4,7 +4,7 @@
 
 {% macro product_image(product, class="") -%}
 <div class="pimg pimg-{{ product.id % 6 }} {{ class }}">
-  {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy" referrerpolicy="no-referrer">{% else %}<span>{{ product.name[:1]|upper }}</span>{% endif %}
+  {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy" referrerpolicy="no-referrer">{% else %}<span class="pimg-ph">{{ icon(category_icon(product.category)) }}</span>{% endif %}
 </div>
 {%- endmacro %}
 
@@ -16,8 +16,9 @@
     {% if product.has_offer %}<span class="tag tag-hot">-{{ product.discount_percent }}%</span>{% elif product.featured %}<span class="tag tag-star">Destacado</span>{% endif %}
     {% if product.stock <= 0 %}<span class="soldout">Agotado</span>{% endif %}
   </a>
-  <button class="fav-btn" type="button" data-fav="{{ product.id }}" aria-label="Agregar a favoritos">♥</button>
+  <button class="fav-btn" type="button" data-fav="{{ product.id }}" aria-label="Agregar a favoritos">{{ icon("heart") }}</button>
   <div class="pcard-body">
+    {% if product.category %}<span class="pcard-cat">{{ product.category }}</span>{% endif %}
     <a class="pcard-title" href="/producto/{{ product.id }}">{{ product.name }}</a>
     <div class="pcard-price">
       <strong>{{ product.price|currency }}</strong>
@@ -26,9 +27,10 @@
     <div class="pcard-meta">
       {% if r %}{{ stars(r[0]) }} <small>{{ r[0] }}</small>{% endif %}
       {% if sold.get(product.id) %}<small>{{ sold.get(product.id) }} vendidos</small>{% endif %}
+      {% if 0 < product.stock <= product.min_stock %}<small class="stock-warn">¡Quedan {{ product.stock }}!</small>{% endif %}
     </div>
     {% if product.stock > 0 %}
-    <button class="btn btn-cart" type="button" data-add-cart="{{ product.id }}" data-stock="{{ product.stock }}">Agregar al carrito</button>
+    <button class="btn btn-cart" type="button" data-add-cart="{{ product.id }}" data-stock="{{ product.stock }}">{{ icon("cart") }}Agregar al carrito</button>
     {% else %}
     <button class="btn btn-cart" type="button" disabled>Sin stock</button>
     {% endif %}
@@ -41,18 +43,19 @@
 {%- endmacro %}
 
 {% macro flash(request) -%}
-{% if request.query_params.get('ok') %}<div class="alert success" role="status">✓ {{ request.query_params.get('ok') }}</div>{% endif %}
-{% if request.query_params.get('error') %}<div class="alert error" role="alert">⚠ {{ request.query_params.get('error') }}</div>{% endif %}
+{% if request.query_params.get('ok') %}<div class="alert success" role="status">{{ icon("check") }}<span>{{ request.query_params.get('ok') }}</span></div>{% endif %}
+{% if request.query_params.get('error') %}<div class="alert error" role="alert">{{ icon("alert") }}<span>{{ request.query_params.get('error') }}</span></div>{% endif %}
 {%- endmacro %}
 
 {% macro order_steps(sale) -%}
 {% if sale.status == 'anulada' %}
-<div class="steps cancelled"><div class="step done"><i>✕</i><span>Pedido anulado</span></div></div>
+<div class="steps cancelled"><div class="step done"><i>{{ icon("x") }}</i><span>Pedido anulado</span></div></div>
 {% else %}
 <ol class="steps">
   {% for status in order_flow %}
-  <li class="step {% if loop.index0 < sale.step_index %}done{% elif loop.index0 == sale.step_index %}current{% endif %}"><i>{% if loop.index0 < sale.step_index or (loop.index0 == sale.step_index and loop.last) %}✓{% else %}{{ loop.index }}{% endif %}</i><span>{{ order_step_labels[status] }}</span></li>
+  <li class="step {% if loop.index0 < sale.step_index %}done{% elif loop.index0 == sale.step_index %}current{% endif %}"><i>{% if loop.index0 < sale.step_index or (loop.index0 == sale.step_index and loop.last) %}{{ icon("check") }}{% else %}{{ loop.index }}{% endif %}</i><span>{{ order_step_labels[status] }}</span></li>
   {% endfor %}
 </ol>
 {% endif %}
 {%- endmacro %}
+

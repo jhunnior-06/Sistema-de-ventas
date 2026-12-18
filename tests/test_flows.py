@@ -169,11 +169,11 @@ def test_inventory_movements(admin):
 def test_login_next_only_allows_internal_paths(client):
     register_customer(client)
     client.post("/salir")
-    response = client.post("/login", data={"username": "maria", "password": "secreto123", "area": "customer",
+    response = client.post("/login", data={"username": "maria", "password": "secreto123",
                                            "next": "//evil.example"}, follow_redirects=False)
     assert response.headers["location"] == "/tienda"
     client.post("/salir")
-    response = client.post("/login", data={"username": "maria", "password": "secreto123", "area": "customer",
+    response = client.post("/login", data={"username": "maria", "password": "secreto123",
                                            "next": "/carrito"}, follow_redirects=False)
     assert response.headers["location"] == "/carrito"
 
@@ -198,3 +198,26 @@ def test_history_total_excludes_cancelled(admin):
     admin.post(f"/historial/{first['id']}/anular")
     page = admin.get("/historial").text
     assert "S/ 100.00" in page  # Solo la segunda venta (2 × 50).
+
+
+def test_single_login_sends_each_role_to_its_area(admin):
+    """Un solo formulario de acceso: el rol de la cuenta decide a dónde entra."""
+    admin.post("/usuarios", data={"display_name": "Vendedor", "username": "vende", "password": "vende1234",
+                                  "role": "user"})
+    admin.post("/salir")
+    for username, password, home in [("admin", "admin12345", "/"), ("vende", "vende1234", "/ventas")]:
+        response = admin.post("/login", data={"username": username, "password": password}, follow_redirects=False)
+        assert response.headers["location"] == home, username
+        admin.post("/salir")
+    register_customer(admin)
+    admin.post("/salir")
+    response = admin.post("/login", data={"username": "maria", "password": "secreto123"}, follow_redirects=False)
+    assert response.headers["location"] == "/tienda"
+
+
+def test_login_page_has_no_role_tabs_and_keeps_destination(client):
+    page = client.get("/login").text
+    assert "auth-tabs" not in page and "Crear cuenta de cliente" in page
+    assert client.get("/admin", follow_redirects=False).headers["location"] == "/login"
+    response = client.get("/productos", follow_redirects=False)
+    assert response.headers["location"] == "/login?next=/productos"

@@ -14,6 +14,6 @@
   <label>Contraseña<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
   <button class="btn btn-primary btn-lg btn-block" type="submit">Crear cuenta</button>
 </form>
-<p class="auth-foot">¿Ya tienes cuenta? <a href="/login?area=customer{% if next %}&next={{ next|urlencode }}{% endif %}">Ingresar</a></p>
-<p class="auth-foot"><a href="/tienda">← Volver a la tienda</a></p>
+<p class="auth-foot">¿Ya tienes cuenta? <a href="/login{% if next %}?next={{ next|urlencode }}{% endif %}">Ingresar</a></p>
+<p class="auth-foot"><a href="/tienda">{{ icon("arrow-left") }}Volver a la tienda</a></p>
 {% endblock %}

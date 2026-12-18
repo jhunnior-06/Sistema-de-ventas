@@ -1,12 +1,12 @@
 {% extends "store_base.html" %}
 {% block title %}Carrito · {{ business.name }}{% endblock %}
 {% block content %}
-<h1 class="page-title">🛒 Tu carrito</h1>
+<h1 class="page-title">{{ icon("cart") }}Tu carrito</h1>
 <section class="cart-layout">
   <div class="cart-box">
     <div id="cart-list" class="cart-list"><div class="skeleton"></div><div class="skeleton"></div></div>
     <div id="cart-empty" class="empty-state" hidden>
-      <div class="empty-icon">🛍️</div><h3>Tu carrito está vacío</h3><p>Descubre productos increíbles y agrégalos aquí.</p>
+      <div class="empty-icon">{{ icon("bag") }}</div><h3>Tu carrito está vacío</h3><p>Descubre productos increíbles y agrégalos aquí.</p>
       <a class="btn btn-primary" href="/tienda">Ir a comprar</a>
     </div>
   </div>
@@ -20,13 +20,13 @@
     <form id="checkout-form" class="checkout-form" novalidate>
       <h3>Entrega</h3>
       <div class="radio-cards">
-        <label><input type="radio" name="delivery_method" value="delivery" checked><span>🚚 <b>Envío a domicilio</b><small>Te lo llevamos</small></span></label>
-        <label><input type="radio" name="delivery_method" value="recojo"><span>🏬 <b>Recojo en tienda</b><small>Sin costo</small></span></label>
+        <label><input type="radio" name="delivery_method" value="delivery" checked><span>{{ icon("truck") }}<b>Envío a domicilio</b><small>Te lo llevamos</small></span></label>
+        <label><input type="radio" name="delivery_method" value="recojo"><span>{{ icon("store") }}<b>Recojo en tienda</b><small>Sin costo</small></span></label>
       </div>
       <label data-address>Dirección de entrega<input name="shipping_address" maxlength="255" value="{{ customer.address or '' }}" placeholder="Av. / Calle, número, distrito, referencia"></label>
       <label>Teléfono / WhatsApp<input name="contact_phone" maxlength="30" value="{{ customer.phone or '' }}" placeholder="9XX XXX XXX" required inputmode="tel"></label>
       <label>Nota para el vendedor (opcional)<textarea name="notes" rows="2" maxlength="500" placeholder="Horario preferido, color, talla..."></textarea></label>
-      <div class="pay-box"><b>💳 Pago</b><small>Coordinamos el pago contigo: efectivo al recibir, Yape/Plin o transferencia.</small></div>
+      <div class="pay-box"><b>{{ icon("card") }}Pago</b><small>Coordinamos el pago contigo: efectivo al recibir, Yape/Plin o transferencia.</small></div>
       <p id="checkout-msg" class="form-msg" role="alert"></p>
       <button id="checkout-btn" class="btn btn-primary btn-lg btn-block" type="submit">Confirmar pedido</button>
     </form>
@@ -35,11 +35,11 @@
     {% else %}
     <div class="login-box">
       <p>Para finalizar tu compra ingresa a tu cuenta.</p>
-      <a class="btn btn-primary btn-block" href="/login?area=customer&next=/carrito">Ingresar y comprar</a>
+      <a class="btn btn-primary btn-block" href="/login?next=/carrito">Ingresar y comprar</a>
       <a class="btn btn-outline btn-block" href="/registro?next=/carrito">Crear cuenta gratis</a>
     </div>
     {% endif %}
-    <p class="secure">🔒 Tus datos están protegidos</p>
+    <p class="secure">{{ icon("lock") }}Tus datos están protegidos</p>
   </aside>
 </section>
 {% endblock %}

@@ -39,9 +39,8 @@ router = APIRouter()
 def dashboard(request: Request, db: Session = Depends(get_db)):
     current_user = session_user(request, db)
     if not current_user:
-        area = access_area_for_host(request)
-        if area == "admin":
-            return login_redirect(area)
+        if access_area_for_host(request) == "admin":
+            return login_redirect()
         return store_page(request, db)
     if current_user.role != "admin":
         return RedirectResponse(home_for(current_user), status_code=303)

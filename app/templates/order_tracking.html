@@ -1,11 +1,11 @@
 {% extends "store_base.html" %}
-{% from "_macros.html" import order_steps, status_badge %}
+{% from "_macros.html" import order_steps, status_badge, product_image %}
 {% block title %}Pedido {{ sale.invoice_number }} · {{ business.name }}{% endblock %}
 {% block content %}
 <nav class="crumbs"><a href="/mis-pedidos">Mis pedidos</a> › <span>{{ sale.invoice_number }}</span></nav>
 {% if request.query_params.get('nuevo') %}
 <section class="success-banner">
-  <div class="confetti" aria-hidden="true">🎉</div>
+  <div class="confetti" aria-hidden="true">{{ icon("gift") }}</div>
   <div><h2>¡Gracias por tu compra!</h2><p>Recibimos tu pedido <b>{{ sale.invoice_number }}</b>. Te contactaremos para coordinar el pago y la entrega.</p></div>
 </section>
 {% endif %}
@@ -19,7 +19,7 @@
     <h2>Productos</h2>
     <div class="line-items">
       {% for item in sale.items %}
-      <div class="line-item"><a href="/producto/{{ item.product_id }}" class="pimg pimg-{{ item.product_id % 6 }} mini"><span>{{ item.product_name[:1]|upper }}</span></a><div><a href="/producto/{{ item.product_id }}">{{ item.product_name }}</a><small class="muted">{{ item.quantity }} × {{ item.unit_price|currency }}</small></div><b>{{ item.line_total|currency }}</b></div>
+      <div class="line-item"><a href="/producto/{{ item.product_id }}">{{ product_image(item.product, "mini") }}</a><div><a href="/producto/{{ item.product_id }}">{{ item.product_name }}</a><small class="muted">{{ item.quantity }} × {{ item.unit_price|currency }}</small></div><b>{{ item.line_total|currency }}</b></div>
       {% endfor %}
     </div>
     <div class="sum-total"><span>Total</span><strong>{{ sale.total|currency }}</strong></div>
@@ -34,8 +34,8 @@
       {% if sale.notes %}<dt>Nota</dt><dd>{{ sale.notes }}</dd>{% endif %}
     </dl>
     <div class="stack">
-      <a class="btn btn-outline btn-block" href="/comprobante/{{ sale.id }}" target="_blank">🧾 Ver comprobante</a>
-      {% if business.whatsapp %}<a class="btn btn-outline btn-block" href="https://wa.me/{{ business.whatsapp }}?text={{ ('Hola, consulto por mi pedido ' ~ sale.invoice_number)|urlencode }}" target="_blank" rel="noopener">💬 Consultar por WhatsApp</a>{% endif %}
+      <a class="btn btn-outline btn-block" href="/comprobante/{{ sale.id }}" target="_blank">{{ icon("receipt") }}Ver comprobante</a>
+      {% if business.whatsapp %}<a class="btn btn-outline btn-block" href="https://wa.me/{{ business.whatsapp }}?text={{ ('Hola, consulto por mi pedido ' ~ sale.invoice_number)|urlencode }}" target="_blank" rel="noopener">{{ icon("chat") }}Consultar por WhatsApp</a>{% endif %}
       {% if sale.status == 'pendiente' %}
       <form method="post" action="/mis-pedidos/{{ sale.id }}/cancelar" onsubmit="return confirm('¿Seguro que quieres cancelar este pedido?')"><button class="btn btn-danger-ghost btn-block" type="submit">Cancelar pedido</button></form>
       {% endif %}
