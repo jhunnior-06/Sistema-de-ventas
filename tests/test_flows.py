@@ -240,3 +240,12 @@ def test_admin_reset_password_ignores_short_or_missing_value(client, monkeypatch
 
     response = login(client, "admin", "admin12345")
     assert response.status_code == 303 and response.headers["location"] == "/"
+
+
+def test_catalog_shows_products_in_3d(admin):
+    create_product(admin)
+    p = product()
+    assert "/static/js/tilt3d.js" in admin.get("/tienda").text
+    page = admin.get(f"/producto/{p.id}").text
+    assert "data-viewer-3d" in page and "Vista 3D" in page
+    assert admin.get("/static/js/tilt3d.js").status_code == 200
