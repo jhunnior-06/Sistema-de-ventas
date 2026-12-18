@@ -80,6 +80,8 @@ a.perk:hover, a.perk:focus-visible { transform: translateY(-3px); box-shadow: 0 
 a.perk::after { content: "›"; margin-left: auto; font-size: 1.4rem; line-height: 1; color: var(--muted); transition: transform .2s, color .2s; }
 a.perk:hover::after { transform: translateX(3px); color: var(--primary); }
 #entrega, #pago, #contacto { scroll-margin-top: 90px; }
+.perk.perk-wa > span { color: #fff; background: #1fae54; }
+.wa-link .ic { color: #1fae54; }
 .perk b { display: block; color: var(--ink); font-size: .92rem; }
 .perk small { color: var(--muted); }
 .section-title { font-size: 1.35rem; margin: 0 0 14px; }

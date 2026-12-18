@@ -62,7 +62,7 @@
       <div><a class="logo" href="/tienda"><span class="logo-mark">V</span><span class="logo-text">{{ business.name }}</span></a><p>Tu tienda en línea de confianza.{% if business.address %}<br>{{ business.address }}{% endif %}</p></div>
       <div><h4>Compras</h4><a href="/tienda?ofertas=1">Ofertas</a><a href="/carrito">Carrito</a><a href="/mis-pedidos">Mis pedidos</a></div>
       <div><h4>Cuenta</h4><a href="/registro">Crear cuenta</a><a href="/login">Ingresar</a><a href="/login">Acceso del negocio</a></div>
-      <div id="contacto"><h4>Contacto</h4>{% if business.phone %}<span>{{ icon("phone") }}{{ business.phone }}</span>{% endif %}{% if business.whatsapp %}<a href="https://wa.me/{{ business.whatsapp }}" target="_blank" rel="noopener">{{ icon("chat") }}WhatsApp</a>{% endif %}<span>{{ icon("clock") }}Lun a Sáb · 9:00 a 19:00</span></div>
+      <div id="contacto"><h4>Contacto</h4>{% if business.phone %}<span>{{ icon("phone") }}{{ business.phone }}</span>{% endif %}{% if business.whatsapp %}<a class="wa-link" href="https://wa.me/{{ business.whatsapp }}" target="_blank" rel="noopener">{{ icon("chat") }}WhatsApp</a>{% endif %}<span>{{ icon("clock") }}Lun a Sáb · 9:00 a 19:00</span></div>
     </div>
     <p class="copy">© {{ business.name }} · Todos los derechos reservados</p>
   </footer>

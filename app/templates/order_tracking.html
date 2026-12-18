@@ -35,7 +35,7 @@
     </dl>
     <div class="stack">
       <a class="btn btn-outline btn-block" href="/comprobante/{{ sale.id }}" target="_blank">{{ icon("receipt") }}Ver comprobante</a>
-      {% if business.whatsapp %}<a class="btn btn-outline btn-block" href="https://wa.me/{{ business.whatsapp }}?text={{ ('Hola, consulto por mi pedido ' ~ sale.invoice_number)|urlencode }}" target="_blank" rel="noopener">{{ icon("chat") }}Consultar por WhatsApp</a>{% endif %}
+      {% if business.whatsapp %}<a class="btn btn-whatsapp btn-block" href="https://wa.me/{{ business.whatsapp }}?text={{ ('Hola, consulto por mi pedido ' ~ sale.invoice_number)|urlencode }}" target="_blank" rel="noopener">{{ icon("chat") }}Consultar por WhatsApp</a>{% endif %}
       {% if sale.status == 'pendiente' %}
       <form method="post" action="/mis-pedidos/{{ sale.id }}/cancelar" onsubmit="return confirm('¿Seguro que quieres cancelar este pedido?')"><button class="btn btn-danger-ghost btn-block" type="submit">Cancelar pedido</button></form>
       {% endif %}

@@ -19,7 +19,7 @@
     <h2>¿Cómo se usa el WhatsApp?</h2>
     <p class="muted">Escribe el celular del negocio. Si tiene 9 dígitos le agregamos el código de Perú (51) automáticamente.</p>
     <p class="muted">Los clientes lo ven en «Atención directa», en el pie de la tienda y al consultar por su pedido. Si lo dejas vacío, se usa el teléfono.</p>
-    {% if business.whatsapp %}<a class="btn btn-outline" href="https://wa.me/{{ business.whatsapp }}" target="_blank" rel="noopener">{{ icon("chat") }}Probar WhatsApp</a>{% endif %}
+    {% if business.whatsapp %}<a class="btn btn-whatsapp" href="https://wa.me/{{ business.whatsapp }}" target="_blank" rel="noopener">{{ icon("chat") }}Probar WhatsApp</a>{% endif %}
   </div>
 </section>
 {% endblock %}
