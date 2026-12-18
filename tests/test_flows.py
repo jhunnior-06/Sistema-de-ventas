@@ -217,7 +217,7 @@ def test_single_login_sends_each_role_to_its_area(admin):
 
 def test_login_page_has_no_role_tabs_and_keeps_destination(client):
     page = client.get("/login").text
-    assert "auth-tabs" not in page and "Crear cuenta de cliente" in page
+    assert "auth-tabs" not in page and "Crear cuenta</a>" in page
     assert client.get("/admin", follow_redirects=False).headers["location"] == "/login"
     response = client.get("/productos", follow_redirects=False)
     assert response.headers["location"] == "/login?next=/productos"

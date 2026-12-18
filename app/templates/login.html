@@ -11,7 +11,7 @@
 {% block floating %}{% endblock %}
 {% block content %}
 <h1>Ingresa a tu cuenta</h1>
-<p class="muted">Usa tu usuario y contraseña. Te llevamos a la tienda, la caja o el panel según tu cuenta.</p>
+<p class="muted">Usa tu usuario y contraseña. Entra para comprar, ver tus pedidos y más.</p>
 <form class="form" method="post" action="/login">
   <input type="hidden" name="next" value="{{ next }}">
   <label>Usuario<input name="username" required autocomplete="username" autocapitalize="none" autofocus placeholder="tu.usuario"></label>
@@ -20,6 +20,5 @@
 </form>
 <div class="auth-divider"><span>¿Aún no tienes cuenta?</span></div>
 <a class="btn btn-outline btn-block" href="/registro{% if next %}?next={{ next|urlencode }}{% endif %}">{{ icon("user") }}Crear cuenta</a>
-<p class="auth-note">{{ icon("shield") }}<span>Las cuentas de vendedor las crea el administrador desde <b>Usuarios</b>.</span></p>
 <p class="auth-foot"><a href="/tienda">{{ icon("arrow-left") }}Volver a la tienda</a></p>
 {% endblock %}
