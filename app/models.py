@@ -270,3 +270,13 @@ class Review(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     product: Mapped["Product"] = relationship(back_populates="reviews")
+
+
+class Setting(Base):
+    """Ajustes del negocio editables desde el panel (clave -> valor)."""
+
+    __tablename__ = "settings"
+
+    key: Mapped[str] = mapped_column(String(50), primary_key=True)
+    value: Mapped[str | None] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)

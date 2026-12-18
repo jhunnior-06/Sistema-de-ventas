@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select
 from starlette.middleware.sessions import SessionMiddleware
 
+from app.business import business
 from app.config import IS_VERCEL, SECRET_KEY
 from app.database import SessionLocal, init_db
 from app.deps import Redirect
@@ -19,6 +20,7 @@ from app.routers import (
     products,
     reports,
     sales,
+    settings,
     store,
     users,
 )
@@ -70,6 +72,7 @@ async def lifespan(_: FastAPI):
     init_db()
     create_initial_admin()
     reset_admin_password()
+    business.invalidate()
     yield
 
 
@@ -77,7 +80,7 @@ app = FastAPI(title="Sistema de Ventas", version="2.0.0", lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY, same_site="lax", https_only=IS_VERCEL)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
-for module in (auth, dashboard, products, customers, users, sales, reports, store):
+for module in (auth, dashboard, products, customers, users, sales, reports, store, settings):
     app.include_router(module.router)
 
 

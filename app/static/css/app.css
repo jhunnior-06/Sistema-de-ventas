@@ -259,9 +259,10 @@ dialog.modal > form, dialog.modal > div { padding: 24px; }
 .auth-note { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #f7f6fc; color: var(--muted); font-size: .84rem; }
 .auth-note .ic { color: var(--primary); margin-top: 1px; }
 .auth-perks { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; }
-.auth-perks li { display: grid; gap: 4px; align-content: start; padding: 16px; border-radius: 18px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(8px); transition: transform .2s, background .2s; }
-.auth-perks li:hover { transform: translateY(-3px); background: rgba(255, 255, 255, .2); }
-.auth-perks li > .ic { width: 40px; height: 40px; padding: 9px; box-sizing: border-box; border-radius: 12px; background: #fff; color: var(--primary); margin-bottom: 6px; }
+.auth-perks li { display: flex; }
+.auth-perks a { flex: 1; color: #fff; text-decoration: none !important; display: grid; gap: 4px; align-content: start; padding: 16px; border-radius: 18px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(8px); transition: transform .2s, background .2s; }
+.auth-perks a:hover, .auth-perks a:focus-visible { transform: translateY(-3px); background: rgba(255, 255, 255, .2); }
+.auth-perks a > .ic { width: 40px; height: 40px; padding: 9px; box-sizing: border-box; border-radius: 12px; background: #fff; color: var(--primary); margin-bottom: 6px; }
 .auth-perks b { font-size: 1rem; line-height: 1.25; }
 .auth-perks small { opacity: .88; font-size: .84rem; line-height: 1.35; }
 .auth-pay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 18px; max-width: 460px; font-weight: 700; font-size: .92rem; }
@@ -307,9 +308,9 @@ dialog.modal > form, dialog.modal > div { padding: 24px; }
 @media (max-width: 860px) {
   .auth { grid-template-columns: 1fr; }
   .auth-perks { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 16px; }
-  .auth-perks li { padding: 10px 4px; border-radius: 14px; justify-items: center; text-align: center; }
-  .auth-perks li:hover { transform: none; }
-  .auth-perks li > .ic { width: 30px; height: 30px; padding: 6px; margin-bottom: 2px; }
+  .auth-perks a { padding: 10px 4px; border-radius: 14px; justify-items: center; text-align: center; }
+  .auth-perks a:hover { transform: none; }
+  .auth-perks a > .ic { width: 30px; height: 30px; padding: 6px; margin-bottom: 2px; }
   .auth-perks small { display: none; }
   .auth-perks b { font-size: .72rem; }
   .auth-pay { margin-top: 12px; font-size: .8rem; gap: 6px 8px; }

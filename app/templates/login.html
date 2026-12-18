@@ -2,10 +2,10 @@
 {% block title %}Iniciar sesión · {{ business.name }}{% endblock %}
 {% block art %}<h2>¡Hola de nuevo!</h2><p>Entra y sigue comprando: tus pedidos, favoritos y datos de entrega te esperan.</p>
 <ul class="auth-perks" aria-label="Beneficios de comprar con nosotros">
-  <li>{{ icon("truck") }}<b>Envío o recojo</b><small>Te lo llevamos o lo recoges sin costo.</small></li>
-  <li>{{ icon("package") }}<b>Sigue tu pedido</b><small>Mira en qué paso está, desde tu cuenta.</small></li>
-  <li>{{ icon("flame") }}<b>Ofertas todos los días</b><small>Descuentos en productos seleccionados.</small></li>
-  <li>{{ icon("heart") }}<b>Tus favoritos</b><small>Guarda lo que te gusta y cómpralo después.</small></li>
+  <li><a href="/carrito#entrega">{{ icon("truck") }}<b>Envío o recojo</b><small>Te lo llevamos o lo recoges sin costo.</small></a></li>
+  <li><a href="/mis-pedidos">{{ icon("package") }}<b>Sigue tu pedido</b><small>Mira en qué paso está, desde tu cuenta.</small></a></li>
+  <li><a href="/tienda?ofertas=1">{{ icon("flame") }}<b>Ofertas todos los días</b><small>Descuentos en productos seleccionados.</small></a></li>
+  <li><a href="/favoritos">{{ icon("heart") }}<b>Tus favoritos</b><small>Guarda lo que te gusta y cómpralo después.</small></a></li>
 </ul>
 <div class="auth-pay">{{ icon("card") }}<span>Paga como prefieras</span><ul><li>Efectivo</li><li>Yape</li><li>Plin</li><li>Transferencia</li></ul></div>{% endblock %}
 {% block floating %}{% endblock %}

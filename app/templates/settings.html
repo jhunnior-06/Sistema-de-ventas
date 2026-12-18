@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Configuración{% endblock %}
+{% block heading %}Configuración del negocio{% endblock %}
+{% block content %}
+<section class="split even">
+  <form class="card form" method="post" action="/configuracion">
+    <h2>Datos del negocio</h2>
+    <p class="muted">Se muestran en la tienda, en los comprobantes y en el botón «Atención directa».</p>
+    <label>Nombre del negocio<input name="name" value="{{ business.name }}" required maxlength="120"></label>
+    <label>RUC (opcional)<input name="ruc" value="{{ business.ruc }}" maxlength="20" inputmode="numeric"></label>
+    <label>Dirección (opcional)<input name="address" value="{{ business.address }}" maxlength="255" placeholder="Av. / Calle, número, distrito"></label>
+    <div class="grid-2">
+      <label>Teléfono (opcional)<input name="phone" value="{{ business.phone }}" maxlength="30" inputmode="tel" placeholder="01 234 5678"></label>
+      <label>WhatsApp<input name="whatsapp" value="{{ business.whatsapp }}" maxlength="20" inputmode="tel" placeholder="987 654 321"></label>
+    </div>
+    <button class="btn btn-primary" type="submit">Guardar cambios</button>
+  </form>
+  <div class="card">
+    <h2>¿Cómo se usa el WhatsApp?</h2>
+    <p class="muted">Escribe el celular del negocio. Si tiene 9 dígitos le agregamos el código de Perú (51) automáticamente.</p>
+    <p class="muted">Los clientes lo ven en «Atención directa», en el pie de la tienda y al consultar por su pedido. Si lo dejas vacío, se usa el teléfono.</p>
+    {% if business.whatsapp %}<a class="btn btn-outline" href="https://wa.me/{{ business.whatsapp }}" target="_blank" rel="noopener">{{ icon("chat") }}Probar WhatsApp</a>{% endif %}
+  </div>
+</section>
+{% endblock %}

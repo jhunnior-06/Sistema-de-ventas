@@ -20,10 +20,10 @@
 </section>
 
 <section class="perks" aria-label="Beneficios">
-  <div class="perk"><span>{{ icon("truck") }}</span><div><b>Envío o recojo</b><small>Tú eliges cómo recibirlo</small></div></div>
-  <div class="perk"><span>{{ icon("shield") }}</span><div><b>Compra segura</b><small>Pagas al confirmar tu pedido</small></div></div>
-  <div class="perk"><span>{{ icon("package") }}</span><div><b>Sigue tu pedido</b><small>Paso a paso, desde tu cuenta</small></div></div>
-  <div class="perk"><span>{{ icon("chat") }}</span><div><b>Atención directa</b><small>Habla con el vendedor</small></div></div>
+  <a class="perk" href="/carrito#entrega"><span>{{ icon("truck") }}</span><div><b>Envío o recojo</b><small>Tú eliges cómo recibirlo</small></div></a>
+  <a class="perk" href="/carrito#pago"><span>{{ icon("shield") }}</span><div><b>Compra segura</b><small>Pagas al confirmar tu pedido</small></div></a>
+  <a class="perk" href="/mis-pedidos"><span>{{ icon("package") }}</span><div><b>Sigue tu pedido</b><small>Paso a paso, desde tu cuenta</small></div></a>
+  {% if business.whatsapp %}<a class="perk" href="https://wa.me/{{ business.whatsapp }}" target="_blank" rel="noopener">{% elif business.phone %}<a class="perk" href="tel:{{ business.phone|replace(' ', '') }}">{% else %}<a class="perk" href="#contacto">{% endif %}<span>{{ icon("chat") }}</span><div><b>Atención directa</b><small>Habla con el vendedor</small></div></a>
 </section>
 
 {% if categories %}

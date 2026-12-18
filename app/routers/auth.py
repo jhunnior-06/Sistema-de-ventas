@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import BUSINESS
+from app.business import business
 from app.database import get_db
 from app.deps import (
     customer_profile,
@@ -33,7 +33,7 @@ router = APIRouter()
 
 
 def inactive_account_message() -> str:
-    contact = BUSINESS.get("whatsapp") or BUSINESS.get("phone")
+    contact = business.get("whatsapp") or business.get("phone")
     message = "Tu cuenta está desactivada. Comunícate con la tienda y la reactivaremos"
     return f"{message} ({contact})." if contact else f"{message}."
 
