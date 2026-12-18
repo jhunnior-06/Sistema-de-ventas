@@ -61,6 +61,8 @@ small { font-size: .8em; }
 .btn-primary:hover { background-position: 100% 0; box-shadow: 0 10px 26px rgba(176, 38, 255, .38); }
 .btn-outline { border-color: var(--line); background: #fff; color: var(--ink); }
 .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+.btn-whatsapp { border-color: #1fae54; background: #1fae54; color: #fff; }
+.btn-whatsapp:hover { border-color: #178f45; background: #178f45; color: #fff; }
 .btn-ghost { background: transparent; color: var(--muted); }
 .btn-ghost:hover { background: var(--primary-50); color: var(--primary); }
 .btn-danger { background: var(--danger); color: #fff; }
