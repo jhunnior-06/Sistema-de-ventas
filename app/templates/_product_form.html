@@ -5,7 +5,23 @@
   <label>Categoría<input name="category" maxlength="100" value="{{ (p.category or '') if p else '' }}" list="category-list" placeholder="Tecnología"></label>
 </div>
 <label>Descripción<textarea name="description" rows="3" placeholder="Lo que el cliente verá en la tienda">{{ (p.description or '') if p else '' }}</textarea></label>
-<label>URL de imagen (opcional)<input name="image_url" type="url" maxlength="500" value="{{ (p.image_url or '') if p else '' }}" placeholder="https://..."></label>
+{% set external_url = (p.image_url or '') if p and not (p.image_url or '').startswith('/imagenes/') else '' %}
+<div class="photo-field" data-photo-field>
+  <span class="photo-label">Foto del producto</span>
+  <label class="photo-drop" tabindex="0">
+    <span class="photo-preview" data-photo-preview>{% if p and p.image_url %}<img src="{{ p.image_url }}" alt="" referrerpolicy="no-referrer">{% endif %}</span>
+    <span class="photo-text">
+      <b>Elegir foto o captura</b>
+      <small data-photo-status>Arrástrala aquí o pega con Ctrl+V. Cualquier tamaño o formato (JPG, PNG, WEBP, HEIC…); se optimiza sola.</small>
+    </span>
+    <input type="file" name="image_file" accept="image/*,.heic,.heif" data-photo-input hidden>
+  </label>
+  {% if p and p.image_url %}<label class="check"><input type="checkbox" name="remove_image" value="1"> Quitar la foto actual</label>{% endif %}
+  <details class="photo-url"{% if external_url %} open{% endif %}>
+    <summary>O usar un enlace de imagen</summary>
+    <input name="image_url" type="url" maxlength="500" value="{{ external_url }}" placeholder="https://..." aria-label="Enlace de imagen">
+  </details>
+</div>
 <div class="grid-3">
   <label>Precio venta (S/) *<input name="sale_price" type="number" min="0" step="0.01" required value="{{ p.sale_price if p else '' }}"></label>
   <label>Precio oferta (S/)<input name="offer_price" type="number" min="0" step="0.01" value="{{ (p.offer_price or '') if p else '' }}" placeholder="Opcional"></label>
