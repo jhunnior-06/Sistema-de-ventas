@@ -1,11 +1,13 @@
 {% extends "auth_base.html" %}
 {% block title %}Iniciar sesión · {{ business.name }}{% endblock %}
-{% block art %}<h2>¡Hola de nuevo!</h2><p>Un solo acceso para todos: entra con tu usuario y te llevamos a tu espacio.</p>
-<ul class="auth-roles">
-  <li>{{ icon("bag") }}<div><b>Clientes</b><small>Compran, siguen sus pedidos y opinan.</small></div></li>
-  <li>{{ icon("register") }}<div><b>Vendedores</b><small>Caja, pedidos web, ventas y clientes.</small></div></li>
-  <li>{{ icon("settings") }}<div><b>Administrador</b><small>Todo el negocio: productos, inventario y reportes.</small></div></li>
-</ul>{% endblock %}
+{% block art %}<h2>¡Hola de nuevo!</h2><p>Entra y sigue comprando: tus pedidos, favoritos y datos de entrega te esperan.</p>
+<ul class="auth-perks" aria-label="Beneficios de comprar con nosotros">
+  <li>{{ icon("truck") }}<b>Envío o recojo</b><small>Te lo llevamos o lo recoges sin costo.</small></li>
+  <li>{{ icon("package") }}<b>Sigue tu pedido</b><small>Mira en qué paso está, desde tu cuenta.</small></li>
+  <li>{{ icon("flame") }}<b>Ofertas todos los días</b><small>Descuentos en productos seleccionados.</small></li>
+  <li>{{ icon("heart") }}<b>Tus favoritos</b><small>Guarda lo que te gusta y cómpralo después.</small></li>
+</ul>
+<div class="auth-pay">{{ icon("card") }}<span>Paga como prefieras</span><ul><li>Efectivo</li><li>Yape</li><li>Plin</li><li>Transferencia</li></ul></div>{% endblock %}
 {% block floating %}{% endblock %}
 {% block content %}
 <h1>Ingresa a tu cuenta</h1>
