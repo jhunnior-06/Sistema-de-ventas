@@ -33,7 +33,7 @@
         <a class="btn btn-sm btn-ghost" href="/inventario?producto={{ p.id }}" title="Movimientos" aria-label="Movimientos">{{ icon("clipboard") }}</a>
         <form method="post" action="/productos/{{ p.id }}/eliminar" onsubmit='return confirm({{ ("¿Eliminar " ~ p.name ~ "? Si tiene ventas solo se ocultará.")|tojson }})'><button class="btn btn-sm btn-danger-ghost" type="submit" title="Eliminar" aria-label="Eliminar">{{ icon("trash") }}</button></form>
         <dialog id="edit-{{ p.id }}" class="modal">
-          <form class="form" method="post" action="/productos/{{ p.id }}/editar">
+          <form class="form" method="post" action="/productos/{{ p.id }}/editar" enctype="multipart/form-data">
             <div class="modal-head"><h2>Editar producto</h2><button type="button" class="x" data-close aria-label="Cerrar">{{ icon("x") }}</button></div>
             {% with p=p %}{% include "_product_form.html" %}{% endwith %}
             <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar cambios</button></div>
@@ -48,7 +48,7 @@
   </table></div>
 </section>
 <dialog id="new-product" class="modal">
-  <form class="form" method="post" action="/productos">
+  <form class="form" method="post" action="/productos" enctype="multipart/form-data">
     <div class="modal-head"><h2>Nuevo producto</h2><button type="button" class="x" data-close aria-label="Cerrar">{{ icon("x") }}</button></div>
     {% with p=none %}{% include "_product_form.html" %}{% endwith %}
     <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar producto</button></div>

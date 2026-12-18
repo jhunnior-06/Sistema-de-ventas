@@ -1,8 +1,9 @@
 """Productos, precios, ofertas e inventario."""
+import time
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -10,9 +11,11 @@ from app.database import get_db
 from app.deps import (
     require_admin,
 )
+from app.images import process_image
 from app.models import (
     InventoryMovement,
     Product,
+    ProductImage,
 )
 from app.services import (
     adjust_stock,
@@ -45,11 +48,45 @@ def product_form(
     return money(sale), money(cost), stock_value, min_value
 
 
+UPLOADED_PREFIX = "/imagenes/productos/"
+
+
 def valid_image_url(value: str | None) -> str | None:
     url = clean(value)
-    if url and not url.lower().startswith(("https://", "http://")):
+    if url and not url.lower().startswith(("https://", "http://", UPLOADED_PREFIX)):
         raise ValueError("La URL de la imagen debe empezar con https://")
     return url
+
+
+def read_upload(upload: UploadFile | None) -> bytes | None:
+    """Lee y comprime la foto subida; None si no se eligió ninguna."""
+    if upload is None or not upload.filename:
+        return None
+    return process_image(upload.file.read())
+
+
+def apply_image(
+    product: Product, photo: bytes | None, url: str | None, remove: bool = False,
+) -> None:
+    """Prioridad: foto subida > quitar imagen > enlace escrito > foto subida anterior."""
+    if photo is not None:
+        if product.photo:
+            product.photo.data = photo
+        else:
+            product.photo = ProductImage(data=photo, content_type="image/webp")
+        # El parámetro v cambia en cada subida para que el navegador no muestre la foto vieja.
+        product.image_url = f"{UPLOADED_PREFIX}{product.id}?v={int(time.time())}"
+        return
+    if remove:
+        product.photo = None
+        product.image_url = None
+        return
+    if url and not url.startswith(UPLOADED_PREFIX):
+        product.photo = None
+        product.image_url = url
+        return
+    if product.photo is None:
+        product.image_url = url
 
 
 def parse_offer(value: str | None, sale_price: Decimal) -> Decimal | None:
@@ -91,6 +128,7 @@ def create_product(
     category: str | None = Form(None), cost_price: str = Form("0"),
     min_stock: str = Form("5"), image_url: str | None = Form(None),
     offer_price: str | None = Form(None), featured: str | None = Form(None),
+    image_file: UploadFile | None = File(None),
     db: Session = Depends(get_db),
 ):
     current_user = require_admin(request, db)
@@ -98,6 +136,7 @@ def create_product(
         sale, cost, stock_value, min_value = product_form(name, sale_price, cost_price, stock, min_stock)
         offer = parse_offer(offer_price, sale)
         image = valid_image_url(image_url)
+        photo = read_upload(image_file)
     except ValueError as error:
         return redirect("/productos", error=str(error))
     if clean(code) and db.scalar(select(Product).where(Product.code == clean(code))):
@@ -105,11 +144,11 @@ def create_product(
     product = Product(
         name=name.strip(), code=clean(code), description=clean(description),
         category=clean(category), cost_price=cost, sale_price=sale, stock=stock_value,
-        min_stock=min_value, image_url=image, offer_price=offer,
-        featured=bool(featured),
+        min_stock=min_value, offer_price=offer, featured=bool(featured),
     )
     db.add(product)
     db.flush()
+    apply_image(product, photo, image)
     if stock_value:
         record_movement(db, product, "inicial", stock_value, current_user.display_name)
     db.commit()
@@ -123,6 +162,7 @@ def update_product(
     category: str | None = Form(None), cost_price: str = Form("0"),
     min_stock: str = Form("5"), image_url: str | None = Form(None),
     offer_price: str | None = Form(None), featured: str | None = Form(None),
+    image_file: UploadFile | None = File(None), remove_image: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
     current_user = require_admin(request, db)
@@ -133,6 +173,7 @@ def update_product(
         sale, cost, stock_value, min_value = product_form(name, sale_price, cost_price, stock, min_stock)
         offer = parse_offer(offer_price, sale)
         image = valid_image_url(image_url)
+        photo = read_upload(image_file)
     except ValueError as error:
         return redirect("/productos", error=str(error))
     clean_code = clean(code)
@@ -145,7 +186,7 @@ def update_product(
     product.sale_price = sale
     product.cost_price = cost
     product.min_stock = min_value
-    product.image_url = image
+    apply_image(product, photo, image, remove=bool(remove_image))
     product.offer_price = offer
     product.featured = bool(featured)
     if stock_value != product.stock:
@@ -154,6 +195,16 @@ def update_product(
         record_movement(db, product, "ajuste", delta, current_user.display_name, note="Edición de producto")
     db.commit()
     return redirect("/productos", ok="Producto actualizado")
+
+
+@router.get(UPLOADED_PREFIX + "{product_id}")
+def product_photo(product_id: int, db: Session = Depends(get_db)):
+    """Foto subida de un producto (pública: la usa la tienda)."""
+    photo = db.scalar(select(ProductImage).where(ProductImage.product_id == product_id))
+    if not photo:
+        raise HTTPException(404, "Imagen no encontrada")
+    return Response(photo.data, media_type=photo.content_type,
+                    headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @router.post("/productos/{product_id}/estado")

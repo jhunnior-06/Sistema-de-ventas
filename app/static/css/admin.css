@@ -202,3 +202,18 @@ td s { display: block; font-size: .78rem; }
 .dash-grid > *, .split > *, .pos > *, .kanban > * { min-width: 0; }
 .bulk-bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; background: var(--bg, #f6f7fb); }
 .bulk-bar p { margin: 0; flex: 1; min-width: 240px; font-size: .85rem; }
+
+/* Foto del producto: elegir, arrastrar o pegar. */
+.photo-field { display: grid; gap: 8px; }
+.photo-label { font-weight: 600; font-size: .85rem; color: var(--ink); }
+.photo-drop { display: flex; align-items: center; gap: 14px; padding: 12px; border: 2px dashed var(--line); border-radius: var(--radius-sm); background: var(--bg); cursor: pointer; font-weight: 400; transition: border-color .15s, background .15s; }
+.photo-drop:hover, .photo-drop:focus-visible, .photo-drop.dragging { border-color: var(--primary); background: var(--primary-50); outline: none; }
+.photo-preview { flex: none; width: 72px; height: 72px; border-radius: var(--radius-sm); background: var(--card) center / cover no-repeat; border: 1px solid var(--line); overflow: hidden; display: grid; place-items: center; }
+.photo-preview:empty::before { content: "+"; font-size: 1.8rem; color: var(--muted); }
+.photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+.photo-text { display: grid; gap: 2px; }
+.photo-text b { color: var(--primary); }
+.photo-text small { color: var(--muted); line-height: 1.35; }
+.photo-text small.error { color: var(--danger); }
+.photo-url summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+.photo-url input { margin-top: 6px; }

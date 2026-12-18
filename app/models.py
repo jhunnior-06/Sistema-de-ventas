@@ -1,7 +1,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Numeric, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, LargeBinary, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -136,6 +136,9 @@ class Product(Base):
     reviews: Mapped[list["Review"]] = relationship(
         back_populates="product", cascade="all, delete-orphan"
     )
+    photo: Mapped["ProductImage | None"] = relationship(
+        back_populates="product", cascade="all, delete-orphan", uselist=False, lazy="select"
+    )
 
     @property
     def has_offer(self) -> bool:
@@ -151,6 +154,23 @@ class Product(Base):
         if not self.has_offer or not Decimal(self.sale_price):
             return 0
         return round((1 - Decimal(self.offer_price) / Decimal(self.sale_price)) * 100)
+
+
+class ProductImage(Base):
+    """Foto subida desde el panel. Se guarda en la base de datos porque el disco
+    de Vercel no es permanente; ya viene comprimida (WEBP, máx. 1200 px)."""
+
+    __tablename__ = "product_images"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    product_id: Mapped[int] = mapped_column(
+        ForeignKey("products.id", ondelete="CASCADE"), unique=True, index=True
+    )
+    content_type: Mapped[str] = mapped_column(String(40), default="image/webp")
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    product: Mapped[Product] = relationship(back_populates="photo")
 
 
 class Sale(Base):
