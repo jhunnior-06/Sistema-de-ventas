@@ -4,9 +4,15 @@
 {% block content %}
 <nav class="crumbs"><a href="/tienda">Inicio</a> › {% if product.category %}<a href="/tienda?categoria={{ product.category|urlencode }}">{{ product.category }}</a> › {% endif %}<span>{{ product.name }}</span></nav>
 <section class="pdp" data-product-id="{{ product.id }}" data-name="{{ product.name }}">
-  <div class="pdp-gallery">
-    {{ product_image(product, "pimg-xl") }}
-    {% if product.has_offer %}<span class="tag tag-hot tag-lg">-{{ product.discount_percent }}%</span>{% endif %}
+  <div class="pdp-gallery viewer-3d is-idle" data-viewer-3d tabindex="0" role="img" aria-label="Foto de {{ product.name }} en 3D. Arrastra o usa las flechas para girarla.">
+    <div class="viewer-3d-sway">
+      <div class="viewer-3d-object">
+        {{ product_image(product, "pimg-xl") }}
+        {% if product.has_offer %}<span class="tag tag-hot tag-lg">-{{ product.discount_percent }}%</span>{% endif %}
+      </div>
+    </div>
+    <div class="viewer-3d-floor" aria-hidden="true"></div>
+    <span class="viewer-3d-hint" aria-hidden="true">{{ icon("rotate-3d") }}Vista 3D · arrastra para girar</span>
   </div>
   <div class="pdp-info">
     {% if product.category %}<a class="pdp-cat" href="/tienda?categoria={{ product.category|urlencode }}">{{ product.category }}</a>{% endif %}
