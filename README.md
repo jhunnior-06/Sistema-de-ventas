@@ -110,3 +110,10 @@ No uses SQLite en Vercel porque el almacenamiento de las funciones no es permane
 ### Acceso de administrador en producción
 
 El usuario administrador se crea **solo en el primer arranque** con `ADMIN_USERNAME` (por defecto `admin`) y `ADMIN_PASSWORD`. Si después cambias esas variables en Vercel, la cuenta ya creada no cambia: para cambiar la contraseña entra al panel, haz clic en tu nombre (abajo a la izquierda) y usa **Cambiar contraseña**.
+
+#### Si olvidaste la contraseña del admin
+
+1. En Vercel, ve a **Settings → Environment Variables** y agrega `ADMIN_RESET_PASSWORD` con la nueva contraseña (mínimo 8 caracteres).
+2. Ve a **Deployments**, abre el menú (⋯) del último despliegue y elige **Redeploy**.
+3. Entra con tu usuario (`ADMIN_USERNAME`, por defecto `admin`) y la nueva contraseña.
+4. **Borra `ADMIN_RESET_PASSWORD`** de Vercel y vuelve a hacer **Redeploy**. Mientras exista, la contraseña se vuelve a poner en cada arranque y no podrías cambiarla desde el panel.

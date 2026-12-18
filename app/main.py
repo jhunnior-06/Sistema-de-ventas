@@ -1,4 +1,5 @@
 """Punto de entrada: crea la aplicación FastAPI y registra los módulos."""
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -21,8 +22,11 @@ from app.routers import (
     store,
     users,
 )
-from app.security import get_initial_admin, hash_password
+from app.security import get_admin_reset_password, get_initial_admin, hash_password
 from app.web import BASE_DIR, render
+
+logger = logging.getLogger(__name__)
+MIN_PASSWORD_LENGTH = 8
 
 
 def create_initial_admin() -> None:
@@ -34,10 +38,38 @@ def create_initial_admin() -> None:
             db.commit()
 
 
+def reset_admin_password() -> None:
+    """Si existe ADMIN_RESET_PASSWORD, restablece la contraseña del admin al arrancar.
+
+    Sirve para recuperar el acceso cuando se olvidó la contraseña. También reactiva
+    la cuenta. Mientras la variable exista, se aplica en cada arranque, por eso
+    debe borrarse en cuanto se recupere el acceso.
+    """
+    new_password = get_admin_reset_password()
+    if not new_password:
+        return
+    if len(new_password) < MIN_PASSWORD_LENGTH:
+        logger.warning("ADMIN_RESET_PASSWORD ignorada: debe tener al menos %s caracteres.",
+                       MIN_PASSWORD_LENGTH)
+        return
+    username, _, _ = get_initial_admin()
+    with SessionLocal() as db:
+        admin = db.scalar(select(User).where(User.username == username))
+        if admin is None:
+            return
+        admin.password_hash = hash_password(new_password)
+        admin.role = "admin"
+        admin.active = True
+        db.commit()
+    logger.warning("Contraseña del admin '%s' restablecida con ADMIN_RESET_PASSWORD. "
+                   "Borra esa variable en Vercel.", username)
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
     create_initial_admin()
+    reset_admin_password()
     yield
 
 
