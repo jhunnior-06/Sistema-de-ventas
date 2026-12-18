@@ -8,7 +8,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
 
-from app.config import BUSINESS, ROLE_LABELS
+from app.business import business
+from app.config import ROLE_LABELS
 from app.models import (
     DELIVERY_METHODS,
     MOVEMENT_TYPES,
@@ -71,7 +72,7 @@ def format_datetime(value, fmt: str = "%d/%m/%Y %H:%M") -> str:
 templates.env.filters["currency"] = format_currency
 templates.env.filters["localdt"] = format_datetime
 templates.env.globals.update(
-    business=BUSINESS, role_labels=ROLE_LABELS, payment_methods=PAYMENT_METHODS,
+    business=business, role_labels=ROLE_LABELS, payment_methods=PAYMENT_METHODS,
     sale_statuses=SALE_STATUSES, movement_types=MOVEMENT_TYPES, order_flow=ORDER_FLOW,
     order_step_labels=ORDER_STEP_LABELS, delivery_methods=DELIVERY_METHODS,
     payment_statuses=PAYMENT_STATUSES, icon=icon, category_icon=category_icon,
