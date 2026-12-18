@@ -19,7 +19,7 @@
   <button class="btn btn-primary btn-lg btn-block" type="submit">Ingresar</button>
 </form>
 <div class="auth-divider"><span>¿Aún no tienes cuenta?</span></div>
-<a class="btn btn-outline btn-block" href="/registro{% if next %}?next={{ next|urlencode }}{% endif %}">{{ icon("user") }}Crear cuenta de cliente</a>
+<a class="btn btn-outline btn-block" href="/registro{% if next %}?next={{ next|urlencode }}{% endif %}">{{ icon("user") }}Crear cuenta</a>
 <p class="auth-note">{{ icon("shield") }}<span>Las cuentas de vendedor las crea el administrador desde <b>Usuarios</b>.</span></p>
 <p class="auth-foot"><a href="/tienda">{{ icon("arrow-left") }}Volver a la tienda</a></p>
 {% endblock %}
