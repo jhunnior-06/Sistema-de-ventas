@@ -1,11 +1,11 @@
 {% extends "store_base.html" %}
 {% block title %}Favoritos · {{ business.name }}{% endblock %}
 {% block content %}
-<h1 class="page-title">♥ Mis favoritos</h1>
+<h1 class="page-title">{{ icon("heart") }}Mis favoritos</h1>
 <p class="muted">Se guardan en este dispositivo.</p>
 <div id="fav-grid" class="grid-products"></div>
 <div id="fav-empty" class="empty-state" hidden>
-  <div class="empty-icon">💜</div><h3>Aún no tienes favoritos</h3><p>Toca el corazón en cualquier producto para guardarlo aquí.</p>
+  <div class="empty-icon">{{ icon("heart") }}</div><h3>Aún no tienes favoritos</h3><p>Toca el corazón en cualquier producto para guardarlo aquí.</p>
   <a class="btn btn-primary" href="/tienda">Explorar productos</a>
 </div>
 {% endblock %}

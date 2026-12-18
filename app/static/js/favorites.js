@@ -10,10 +10,10 @@
   grid.innerHTML = products.map(p => `
     <article class="pcard${p.stock <= 0 ? " is-soldout" : ""}">
       <a class="pcard-media" href="/producto/${p.id}">
-        <div class="pimg pimg-${p.id % 6}">${p.image_url ? `<img src="${VF.escapeHtml(p.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span>${VF.escapeHtml(p.name.charAt(0).toUpperCase())}</span>`}</div>
+        <div class="pimg pimg-${p.id % 6}">${VF.productImage(p)}</div>
         ${p.has_offer ? `<span class="tag tag-hot">-${p.discount_percent}%</span>` : ""}
       </a>
-      <button class="fav-btn on" type="button" data-fav="${p.id}" aria-label="Quitar de favoritos">♥</button>
+      <button class="fav-btn on" type="button" data-fav="${p.id}" aria-label="Quitar de favoritos">${VF.icon("heart")}</button>
       <div class="pcard-body">
         <a class="pcard-title" href="/producto/${p.id}">${VF.escapeHtml(p.name)}</a>
         <div class="pcard-price"><strong>${VF.currency(p.price)}</strong>${p.has_offer ? `<s>${VF.currency(p.sale_price)}</s>` : ""}</div>

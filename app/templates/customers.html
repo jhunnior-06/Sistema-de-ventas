@@ -14,11 +14,11 @@
       <td class="num">{{ st.count if st else 0 }}</td>
       <td class="num"><b>{{ (st.total if st else 0)|currency }}</b></td>
       <td>{{ st.last|localdt('%d/%m/%Y') if st else '—' }}</td>
-    </tr>{% else %}<tr><td colspan="6"><div class="empty-state small"><div class="empty-icon">👥</div><p>No hay clientes{% if q %} con esa búsqueda{% endif %}.</p></div></td></tr>{% endfor %}</tbody>
+    </tr>{% else %}<tr><td colspan="6"><div class="empty-state small"><div class="empty-icon">{{ icon("users") }}</div><p>No hay clientes{% if q %} con esa búsqueda{% endif %}.</p></div></td></tr>{% endfor %}</tbody>
   </table></div>
 </section>
 <dialog id="new-customer" class="modal"><form class="form" method="post" action="/clientes">
-  <div class="modal-head"><h2>Nuevo cliente</h2><button type="button" class="x" data-close>✕</button></div>
+  <div class="modal-head"><h2>Nuevo cliente</h2><button type="button" class="x" data-close aria-label="Cerrar">{{ icon("x") }}</button></div>
   {% with c=none %}{% include "_customer_form.html" %}{% endwith %}
   <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
 </form></dialog>

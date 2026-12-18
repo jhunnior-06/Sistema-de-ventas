@@ -6,7 +6,6 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import STAFF_ROLES
 from app.database import get_db
 from app.deps import (
     customer_profile,
@@ -29,20 +28,11 @@ from app.web import (
 
 router = APIRouter()
 
-@router.get("/admin", response_class=HTMLResponse)
-def admin_access(request: Request, db: Session = Depends(get_db)):
-    user = session_user(request, db)
-    if user:
-        return RedirectResponse(home_for(user), status_code=303)
-    return render(request, "access.html", area="admin")
-
-
-@router.get("/cliente", response_class=HTMLResponse)
-def customer_access(request: Request, db: Session = Depends(get_db)):
-    user = session_user(request, db)
-    if user:
-        return RedirectResponse(home_for(user), status_code=303)
-    return render(request, "access.html", area="customer")
+@router.get("/admin")
+@router.get("/cliente")
+def legacy_access():
+    """Enlaces antiguos de acceso por perfil: ahora hay un solo inicio de sesión."""
+    return RedirectResponse("/login", status_code=303)
 
 
 @router.get("/login", response_class=HTMLResponse)
@@ -50,31 +40,23 @@ def login_page(request: Request, db: Session = Depends(get_db)):
     user = session_user(request, db)
     if user:
         return RedirectResponse(home_for(user), status_code=303)
-    area = request.query_params.get("area", "admin")
-    return render(request, "login.html", area="customer" if area == "customer" else "admin",
-                  next=safe_next(request.query_params.get("next")))
+    return render(request, "login.html", next=safe_next(request.query_params.get("next")))
 
 
 @router.post("/login")
 def login(
     request: Request, username: str = Form(...), password: str = Form(...),
-    area: str | None = Form(None), next: str | None = Form(None), db: Session = Depends(get_db),
+    next: str | None = Form(None), db: Session = Depends(get_db),
 ):
-    area = "customer" if area == "customer" else "admin"
+    """Clientes, vendedores y administradores ingresan por aquí; el rol decide su área."""
     next_url = safe_next(next)
     user = db.scalar(select(User).where(User.username == username.strip().lower()))
     if not user or not user.active or not verify_password(password, user.password_hash):
-        back = f"/login?area={area}" + (f"&next={quote(next_url)}" if next_url else "")
+        back = "/login" + (f"?next={quote(next_url)}" if next_url else "")
         return redirect(back, error="Usuario o contraseña incorrectos")
-    if area == "admin" and user.role not in STAFF_ROLES:
-        return redirect("/login?area=admin", error="Esta cuenta es de cliente. Usa el acceso de clientes.")
-    if area == "customer" and user.role != "customer":
-        return redirect("/login?area=customer", error="Usa el acceso de administrador.")
     request.session.clear()
     request.session["user_id"] = user.id
-    if next_url and user.role == "customer":
-        return RedirectResponse(next_url, status_code=303)
-    return RedirectResponse(home_for(user), status_code=303)
+    return RedirectResponse(next_url or home_for(user), status_code=303)
 
 
 @router.get("/registro", response_class=HTMLResponse)

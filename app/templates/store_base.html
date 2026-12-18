@@ -12,42 +12,42 @@
 </head>
 <body class="store">
   <div class="topbar">
-    <span>🚚 Envío a domicilio o recojo en tienda</span>
-    <span>🔒 Compra segura</span>
-    <span>⭐ Opiniones reales de clientes</span>
+    <span>{{ icon("truck") }}Envío a domicilio o recojo en tienda</span>
+    <span>{{ icon("lock") }}Compra segura</span>
+    <span>{{ icon("star") }}Opiniones reales de clientes</span>
   </div>
   <header class="store-header">
     <div class="store-header-inner">
       <a class="logo" href="/tienda"><span class="logo-mark">V</span><span class="logo-text">{{ business.name }}</span></a>
       <form class="searchbar" action="/tienda" method="get" role="search">
         <input name="q" type="search" value="{{ q|default('') }}" placeholder="¿Qué estás buscando hoy?" aria-label="Buscar productos" autocomplete="off">
-        <button type="submit" aria-label="Buscar">🔍</button>
+        <button type="submit" aria-label="Buscar">{{ icon("search") }}</button>
       </form>
       <nav class="header-actions">
-        <a href="/favoritos" class="hicon" title="Favoritos">♥<b class="count" data-fav-count hidden>0</b><span>Favoritos</span></a>
+        <a href="/favoritos" class="hicon" title="Favoritos">{{ icon("heart") }}<b class="count" data-fav-count hidden>0</b><span>Favoritos</span></a>
         {% if current_user and current_user.role == 'customer' %}
         <div class="account-menu">
-          <button class="hicon" type="button" aria-haspopup="true">👤<span>Hola, {{ current_user.display_name.split(' ')[0] }}</span></button>
+          <button class="hicon" type="button" aria-haspopup="true">{{ icon("user") }}<span>Hola, {{ current_user.display_name.split(' ')[0] }}</span></button>
           <div class="dropdown">
-            <a href="/mis-pedidos">📦 Mis pedidos</a>
-            <a href="/favoritos">♥ Favoritos</a>
-            <a href="/cuenta">⚙ Mi cuenta</a>
-            <form method="post" action="/salir"><button type="submit">↪ Cerrar sesión</button></form>
+            <a href="/mis-pedidos">{{ icon("package") }}Mis pedidos</a>
+            <a href="/favoritos">{{ icon("heart") }}Favoritos</a>
+            <a href="/cuenta">{{ icon("settings") }}Mi cuenta</a>
+            <form method="post" action="/salir"><button type="submit">{{ icon("logout") }}Cerrar sesión</button></form>
           </div>
         </div>
         {% elif current_user %}
-        <a class="hicon" href="/">⚙<span>Panel admin</span></a>
+        <a class="hicon" href="/">{{ icon("dashboard") }}<span>Panel admin</span></a>
         {% else %}
-        <a class="hicon" href="/login?area=customer&next={{ request.url.path|urlencode }}">👤<span>Ingresar</span></a>
+        <a class="hicon" href="/login?next={{ request.url.path|urlencode }}">{{ icon("user") }}<span>Ingresar</span></a>
         {% endif %}
-        <a href="/carrito" class="hicon cart-link" title="Carrito">🛒<b class="count" data-cart-count hidden>0</b><span>Carrito</span></a>
+        <a href="/carrito" class="hicon cart-link" title="Carrito">{{ icon("cart") }}<b class="count" data-cart-count hidden>0</b><span>Carrito</span></a>
       </nav>
     </div>
     {% block catnav %}
     {% if categories %}
     <nav class="catnav"><div class="catnav-inner">
       <a href="/tienda" class="{% if not category and not only_offers %}active{% endif %}">Todo</a>
-      <a href="/tienda?ofertas=1" class="hot {% if only_offers %}active{% endif %}">🔥 Ofertas</a>
+      <a href="/tienda?ofertas=1" class="hot {% if only_offers %}active{% endif %}">{{ icon("flame") }}Ofertas</a>
       {% for c in categories %}<a href="/tienda?categoria={{ c|urlencode }}" class="{% if c == category %}active{% endif %}">{{ c }}</a>{% endfor %}
     </div></nav>
     {% endif %}
@@ -61,11 +61,25 @@
     <div class="store-footer-inner">
       <div><a class="logo" href="/tienda"><span class="logo-mark">V</span><span class="logo-text">{{ business.name }}</span></a><p>Tu tienda en línea de confianza.{% if business.address %}<br>{{ business.address }}{% endif %}</p></div>
       <div><h4>Compras</h4><a href="/tienda?ofertas=1">Ofertas</a><a href="/carrito">Carrito</a><a href="/mis-pedidos">Mis pedidos</a></div>
-      <div><h4>Cuenta</h4><a href="/registro">Crear cuenta</a><a href="/login?area=customer">Ingresar</a><a href="/admin">Acceso administrador</a></div>
-      <div><h4>Contacto</h4>{% if business.phone %}<span>📞 {{ business.phone }}</span>{% endif %}{% if business.whatsapp %}<a href="https://wa.me/{{ business.whatsapp }}" target="_blank" rel="noopener">💬 WhatsApp</a>{% endif %}<span>🕘 Lun a Sáb · 9:00 a 19:00</span></div>
+      <div><h4>Cuenta</h4><a href="/registro">Crear cuenta</a><a href="/login">Ingresar</a><a href="/login">Acceso del negocio</a></div>
+      <div><h4>Contacto</h4>{% if business.phone %}<span>{{ icon("phone") }}{{ business.phone }}</span>{% endif %}{% if business.whatsapp %}<a href="https://wa.me/{{ business.whatsapp }}" target="_blank" rel="noopener">{{ icon("chat") }}WhatsApp</a>{% endif %}<span>{{ icon("clock") }}Lun a Sáb · 9:00 a 19:00</span></div>
     </div>
     <p class="copy">© {{ business.name }} · Todos los derechos reservados</p>
   </footer>
+  <nav class="bottom-nav" aria-label="Navegación principal">
+    {% set p = request.url.path %}
+    <a href="/tienda" class="{% if p in ('/', '/tienda') and not only_offers %}active{% endif %}">{{ icon("store") }}<span>Inicio</span></a>
+    <a href="/tienda?ofertas=1" class="{% if only_offers %}active{% endif %}">{{ icon("flame") }}<span>Ofertas</span></a>
+    <a href="/favoritos" class="{% if p == '/favoritos' %}active{% endif %}">{{ icon("heart") }}<b class="count" data-fav-count hidden>0</b><span>Favoritos</span></a>
+    <a href="/carrito" class="cart-link {% if p == '/carrito' %}active{% endif %}">{{ icon("cart") }}<b class="count" data-cart-count hidden>0</b><span>Carrito</span></a>
+    {% if current_user and current_user.role == 'customer' %}
+    <a href="/mis-pedidos" class="{% if p.startswith('/mis-pedidos') or p == '/cuenta' %}active{% endif %}">{{ icon("user") }}<span>Mi cuenta</span></a>
+    {% elif current_user %}
+    <a href="/">{{ icon("dashboard") }}<span>Panel</span></a>
+    {% else %}
+    <a href="/login?next={{ p|urlencode }}">{{ icon("user") }}<span>Ingresar</span></a>
+    {% endif %}
+  </nav>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="/static/js/store.js"></script>
   {% block scripts %}{% endblock %}

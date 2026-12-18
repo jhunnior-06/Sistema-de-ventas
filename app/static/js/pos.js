@@ -17,14 +17,18 @@
     cartItems.innerHTML = cart.size ? [...cart.values()].map(i => `
       <div class="ticket-row">
         <div><b>${escapeHtml(i.name)}</b><small>${currency(i.price)} c/u</small></div>
-        <div class="qty-picker small"><button data-action="minus" data-id="${i.id}">−</button><span>${i.quantity}</span><button data-action="plus" data-id="${i.id}" ${i.quantity >= i.stock ? "disabled" : ""}>+</button></div>
+        <div class="qty-picker small"><button data-action="minus" data-id="${i.id}" aria-label="Menos">−</button><span>${i.quantity}</span><button data-action="plus" data-id="${i.id}" aria-label="Más" ${i.quantity >= i.stock ? "disabled" : ""}>+</button></div>
         <b>${currency(i.price * i.quantity)}</b>
-      </div>`).join("") : '<div class="ticket-empty">🛒<p>Toca un producto para agregarlo</p></div>';
+      </div>`).join("") : '<div class="ticket-empty"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#cart"></use></svg><p>Toca un producto para agregarlo</p></div>';
     $("subtotal").textContent = currency(subtotal());
     $("total").textContent = currency(total());
     const received = Number(receivedEl.value) || 0;
     $("change").textContent = currency(Math.max(0, received - total()));
     $("cash-box").hidden = paymentEl.value !== "Efectivo";
+    const units = [...cart.values()].reduce((s, i) => s + i.quantity, 0);
+    $("pos-mobile-bar").hidden = !units;
+    $("pos-bar-count").textContent = `${units} ${units === 1 ? "producto" : "productos"}`;
+    $("pos-bar-total").textContent = currency(total());
   }
 
   function add(card) {

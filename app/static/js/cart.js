@@ -7,9 +7,7 @@
   const button = document.getElementById("checkout-btn");
   let products = {};
 
-  const pimg = p => p.image_url
-    ? `<img src="${VF.escapeHtml(p.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
-    : `<span>${VF.escapeHtml(p.name.charAt(0).toUpperCase())}</span>`;
+  const pimg = VF.productImage;
 
   async function load() {
     const ids = Object.keys(VF.cart());
@@ -53,7 +51,7 @@
           <button type="button" data-step="-1" aria-label="Menos">−</button><span>${qty}</span><button type="button" data-step="1" aria-label="Más" ${qty >= p.stock ? "disabled" : ""}>+</button>
         </div>
         <b class="cart-line">${VF.currency(p.price * qty)}</b>
-        <button class="link danger" type="button" data-remove="${p.id}" aria-label="Quitar">✕</button>
+        <button class="link danger" type="button" data-remove="${p.id}" aria-label="Quitar" title="Quitar">${VF.icon("trash")}</button>
       </article>`;
     }).join("");
     document.getElementById("sum-count").textContent = count;

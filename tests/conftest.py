@@ -21,9 +21,8 @@ def client():
         yield test_client
 
 
-def login(client: TestClient, username: str, password: str, area: str = "admin"):
-    return client.post("/login", data={"username": username, "password": password, "area": area},
-                       follow_redirects=False)
+def login(client: TestClient, username: str, password: str):
+    return client.post("/login", data={"username": username, "password": password}, follow_redirects=False)
 
 
 @pytest.fixture()

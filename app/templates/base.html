@@ -18,33 +18,33 @@
     <a class="logo light" href="{{ '/' if is_admin else '/ventas' }}"><span class="logo-mark">V</span><span class="logo-text">{{ business.name }}</span></a>
     <nav class="side-nav">
       <p class="side-label">Operación</p>
-      {% if is_admin %}<a href="/" class="{% if path == '/' %}active{% endif %}"><i>▦</i>Panel</a>{% endif %}
-      <a href="/ventas" class="{% if path == '/ventas' %}active{% endif %}"><i>⌁</i>Caja / Nueva venta</a>
-      <a href="/pedidos" class="{% if path == '/pedidos' %}active{% endif %}"><i>📦</i>Pedidos web</a>
-      <a href="/historial" class="{% if path.startswith('/historial') %}active{% endif %}"><i>🧾</i>Ventas</a>
-      <a href="/clientes" class="{% if path.startswith('/clientes') %}active{% endif %}"><i>👥</i>Clientes</a>
+      {% if is_admin %}<a href="/" class="{% if path == '/' %}active{% endif %}">{{ icon("dashboard") }}<span>Panel</span></a>{% endif %}
+      <a href="/ventas" class="{% if path == '/ventas' %}active{% endif %}">{{ icon("register") }}<span>Caja / Nueva venta</span></a>
+      <a href="/pedidos" class="{% if path == '/pedidos' %}active{% endif %}">{{ icon("package") }}<span>Pedidos web</span></a>
+      <a href="/historial" class="{% if path.startswith('/historial') %}active{% endif %}">{{ icon("receipt") }}<span>Ventas</span></a>
+      <a href="/clientes" class="{% if path.startswith('/clientes') %}active{% endif %}">{{ icon("users") }}<span>Clientes</span></a>
       {% if is_admin %}
       <p class="side-label">Catálogo</p>
-      <a href="/productos" class="{% if path == '/productos' %}active{% endif %}"><i>🏷</i>Productos y precios</a>
-      <a href="/inventario" class="{% if path == '/inventario' %}active{% endif %}"><i>📋</i>Inventario</a>
+      <a href="/productos" class="{% if path == '/productos' %}active{% endif %}">{{ icon("tag") }}<span>Productos y precios</span></a>
+      <a href="/inventario" class="{% if path == '/inventario' %}active{% endif %}">{{ icon("clipboard") }}<span>Inventario</span></a>
       <p class="side-label">Negocio</p>
-      <a href="/reportes" class="{% if path == '/reportes' %}active{% endif %}"><i>📈</i>Reportes</a>
-      <a href="/usuarios" class="{% if path == '/usuarios' %}active{% endif %}"><i>🔐</i>Usuarios</a>
+      <a href="/reportes" class="{% if path == '/reportes' %}active{% endif %}">{{ icon("chart") }}<span>Reportes</span></a>
+      <a href="/usuarios" class="{% if path == '/usuarios' %}active{% endif %}">{{ icon("shield") }}<span>Usuarios</span></a>
       {% endif %}
-      <a href="/tienda" target="_blank"><i>🏬</i>Ver tienda ↗</a>
+      <a href="/tienda" target="_blank">{{ icon("store") }}<span>Ver tienda</span>{{ icon("external", "ic-sm push") }}</a>
     </nav>
     <div class="side-user">
       <a href="/cuenta" class="avatar">{{ current_user.display_name[:1]|upper }}</a>
       <a href="/cuenta" class="side-user-name"><b>{{ current_user.display_name }}</b><small>{{ role_labels[current_user.role] }}</small></a>
-      <form method="post" action="/salir"><button title="Cerrar sesión" type="submit">⏻</button></form>
+      <form method="post" action="/salir"><button title="Cerrar sesión" aria-label="Cerrar sesión" type="submit">{{ icon("logout") }}</button></form>
     </div>
   </aside>
   <label for="nav-toggle" class="nav-backdrop" aria-hidden="true"></label>
   <main class="admin-main">
     <header class="admin-top">
-      <label for="nav-toggle" class="burger" aria-label="Abrir menú">☰</label>
+      <label for="nav-toggle" class="burger" aria-label="Abrir menú">{{ icon("menu") }}</label>
       <div class="admin-title"><p class="eyebrow">{% block eyebrow %}{{ 'Administración' if is_admin else 'Punto de venta' }}{% endblock %}</p><h1>{% block heading %}{% endblock %}</h1></div>
-      <div class="admin-top-actions">{% block actions %}<a class="btn btn-primary" href="/ventas">+ Nueva venta</a>{% endblock %}</div>
+      <div class="admin-top-actions">{% block actions %}<a class="btn btn-primary" href="/ventas">{{ icon("plus") }}Nueva venta</a>{% endblock %}</div>
     </header>
     {{ flash(request) }}
     {% block content %}{% endblock %}

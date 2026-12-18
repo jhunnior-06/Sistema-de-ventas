@@ -1,7 +1,7 @@
 {% extends "store_base.html" %}
 {% block title %}Mi cuenta · {{ business.name }}{% endblock %}
 {% block content %}
-<h1 class="page-title">⚙ Mi cuenta</h1>
+<h1 class="page-title">{{ icon("settings") }}Mi cuenta</h1>
 <section class="track-grid">
   <form class="card form" method="post" action="/cuenta/datos">
     <h2>Mis datos</h2>

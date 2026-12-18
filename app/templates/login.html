@@ -1,23 +1,23 @@
 {% extends "auth_base.html" %}
 {% block title %}Iniciar sesión · {{ business.name }}{% endblock %}
-{% block bodyclass %}{% if area == 'admin' %}auth-admin{% endif %}{% endblock %}
-{% block art %}{% if area == 'admin' %}<h2>Panel de<br>administración</h2><p>Productos, precios, pedidos, caja e informes de tu negocio.</p>{% else %}<h2>¡Hola de nuevo!</h2><p>Ingresa para terminar tu compra y seguir tus pedidos.</p>{% endif %}{% endblock %}
+{% block art %}<h2>¡Hola de nuevo!</h2><p>Un solo acceso para todos: entra con tu usuario y te llevamos a tu espacio.</p>
+<ul class="auth-roles">
+  <li>{{ icon("bag") }}<div><b>Clientes</b><small>Compran, siguen sus pedidos y opinan.</small></div></li>
+  <li>{{ icon("register") }}<div><b>Vendedores</b><small>Caja, pedidos web, ventas y clientes.</small></div></li>
+  <li>{{ icon("settings") }}<div><b>Administrador</b><small>Todo el negocio: productos, inventario y reportes.</small></div></li>
+</ul>{% endblock %}
+{% block floating %}{% endblock %}
 {% block content %}
-<div class="auth-tabs">
-  <a href="/login?area=customer{% if next %}&next={{ next|urlencode }}{% endif %}" class="{% if area == 'customer' %}active{% endif %}">🛍️ Cliente</a>
-  <a href="/login?area=admin" class="{% if area == 'admin' %}active{% endif %}">⚙ Administrador</a>
-</div>
-<h1>{% if area == 'admin' %}Acceso del negocio{% else %}Ingresa a tu cuenta{% endif %}</h1>
-<p class="muted">{% if area == 'admin' %}Para administradores y vendedores.{% else %}Usa tu usuario y contraseña de cliente.{% endif %}</p>
+<h1>Ingresa a tu cuenta</h1>
+<p class="muted">Usa tu usuario y contraseña. Te llevamos a la tienda, la caja o el panel según tu cuenta.</p>
 <form class="form" method="post" action="/login">
-  <input type="hidden" name="area" value="{{ area }}">
   <input type="hidden" name="next" value="{{ next }}">
-  <label>Usuario<input name="username" required autocomplete="username" autofocus placeholder="tu.usuario"></label>
-  <label>Contraseña<span class="pw"><input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="pw-toggle" aria-label="Mostrar contraseña" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password'">👁</button></span></label>
+  <label>Usuario<input name="username" required autocomplete="username" autocapitalize="none" autofocus placeholder="tu.usuario"></label>
+  <label>Contraseña<span class="pw"><input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="pw-toggle" aria-label="Mostrar contraseña" onclick="const i=this.previousElementSibling;i.type=i.type==='password'?'text':'password'">{{ icon('eye') }}</button></span></label>
   <button class="btn btn-primary btn-lg btn-block" type="submit">Ingresar</button>
 </form>
-{% if area == 'customer' %}
-<p class="auth-foot">¿Nuevo aquí? <a href="/registro{% if next %}?next={{ next|urlencode }}{% endif %}">Crea tu cuenta gratis</a></p>
-{% endif %}
-<p class="auth-foot"><a href="/tienda">← Volver a la tienda</a></p>
+<div class="auth-divider"><span>¿Aún no tienes cuenta?</span></div>
+<a class="btn btn-outline btn-block" href="/registro{% if next %}?next={{ next|urlencode }}{% endif %}">{{ icon("user") }}Crear cuenta de cliente</a>
+<p class="auth-note">{{ icon("shield") }}<span>Las cuentas de vendedor las crea el administrador desde <b>Usuarios</b>.</span></p>
+<p class="auth-foot"><a href="/tienda">{{ icon("arrow-left") }}Volver a la tienda</a></p>
 {% endblock %}

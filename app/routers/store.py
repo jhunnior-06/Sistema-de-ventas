@@ -35,6 +35,7 @@ from app.services import (
     create_sale,
 )
 from app.web import (
+    category_icon,
     clean,
     redirect,
     render,
@@ -205,6 +206,7 @@ def store_products_api(request: Request, db: Session = Depends(get_db)):
     products = db.scalars(select(Product).where(Product.id.in_(ids), Product.active.is_(True))).all()
     return [{
         "id": p.id, "name": p.name, "category": p.category, "image_url": p.image_url,
+        "icon": category_icon(p.category),
         "price": float(p.price), "sale_price": float(p.sale_price), "has_offer": p.has_offer,
         "discount_percent": p.discount_percent, "stock": p.stock,
     } for p in products]

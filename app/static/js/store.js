@@ -10,6 +10,12 @@ const VF = (() => {
   const currency = value => `S/ ${Number(value).toLocaleString("es-PE", {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
+  const icon = (name, cls = "") => `<svg class="ic ${cls}" aria-hidden="true" focusable="false"><use href="/static/icons.svg#${escapeHtml(name)}"></use></svg>`;
+  // Imagen del producto o, si no tiene, el icono de su categoría (igual que la macro product_image).
+  const productImage = p => p.image_url
+    ? `<img src="${escapeHtml(p.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
+    : `<span class="pimg-ph">${icon(p.icon || "tag")}</span>`;
+
   const cart = () => read(CART_KEY, {});
   const setCart = value => { write(CART_KEY, value); updateBadges(); };
   const favs = () => read(FAV_KEY, []);
@@ -29,7 +35,7 @@ const VF = (() => {
     const list = favs();
     const index = list.indexOf(id);
     if (index >= 0) { list.splice(index, 1); toast("Quitado de favoritos"); }
-    else { list.push(id); toast("♥ Guardado en favoritos"); }
+    else { list.push(id); toast("Guardado en favoritos"); }
     setFavs(list);
   }
 
@@ -82,7 +88,7 @@ const VF = (() => {
       const qty = Math.max(1, Number(qtyInput?.value) || 1);
       if (addToCart(Number(add.dataset.addCart), qty, Number(add.dataset.stock) || Infinity)) {
         flyToCart(add);
-        toast("🛒 Agregado al carrito");
+        toast("Agregado al carrito");
       }
       return;
     }
@@ -111,5 +117,5 @@ const VF = (() => {
 
   updateBadges();
   paintFavs();
-  return {cart, setCart, favs, setFavs, currency, escapeHtml, toast, paintFavs};
+  return {cart, setCart, favs, setFavs, currency, escapeHtml, toast, paintFavs, icon, productImage};
 })();

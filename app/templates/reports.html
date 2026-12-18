@@ -21,7 +21,7 @@
   <div class="card-head"><h2>Ventas por día</h2></div>
   <div class="bars {% if report.by_day|length > 14 %}dense{% endif %}">
     {% for d in report.by_day %}
-    <div class="bar-col" title="{{ d.day.strftime('%d/%m') }}: {{ d.total|currency }}"><span class="bar-val">{{ d.total|currency }}</span><div class="bar-track"><i style="height: {{ (d.total / day_max * 100)|round(1) }}%"></i></div><small>{{ d.day.strftime('%d/%m') }}</small></div>
+    <div class="bar-col{% if not d.total %} zero{% endif %}" title="{{ d.day.strftime('%d/%m') }}: {{ d.total|currency }}"><span class="bar-val">{{ d.total|currency }}</span><div class="bar-track"><i style="height: {{ (d.total / day_max * 100)|round(1) }}%"></i></div><small>{{ d.day.strftime('%d/%m') }}</small></div>
     {% endfor %}
   </div>
 </article>
