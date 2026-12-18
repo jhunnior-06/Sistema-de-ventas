@@ -59,6 +59,11 @@ MOVEMENT_TYPES = {
 }
 
 
+# Motivos de desactivación de una cuenta.
+DISABLED_INACTIVITY = "inactividad"
+DISABLED_BY_ADMIN = "admin"
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -69,8 +74,22 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), default="user")
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Por qué está desactivada: "inactividad" (se reactiva sola si es cliente) o "admin".
+    disabled_reason: Mapped[str | None] = mapped_column(String(20), nullable=True)
 
     customer: Mapped["Customer | None"] = relationship(back_populates="user", uselist=False)
+
+
+    @property
+    def reactivates_on_login(self) -> bool:
+        """Un cliente desactivado solo por inactividad vuelve a entrar sin pasar por el admin."""
+        return self.role == "customer" and self.disabled_reason == DISABLED_INACTIVITY
+
+    @property
+    def last_activity(self) -> datetime:
+        """Último ingreso; si nunca entró, la fecha en que se creó la cuenta."""
+        return self.last_login_at or self.created_at
 
 
 class Customer(Base):

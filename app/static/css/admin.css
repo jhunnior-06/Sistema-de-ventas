@@ -200,3 +200,5 @@ td s { display: block; font-size: .78rem; }
 
 /* Evita que tablas anchas desborden la cuadrícula en celulares. */
 .dash-grid > *, .split > *, .pos > *, .kanban > * { min-width: 0; }
+.bulk-bar { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px; padding: 10px 14px; border-radius: 10px; background: var(--bg, #f6f7fb); }
+.bulk-bar p { margin: 0; flex: 1; min-width: 240px; font-size: .85rem; }

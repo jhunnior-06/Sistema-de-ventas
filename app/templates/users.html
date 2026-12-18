@@ -8,19 +8,44 @@
   <div><span class="badge status-enviada">Vendedor</span> Caja, pedidos web, ventas y clientes.</div>
   <div><span class="badge status-completada">Cliente</span> Compra en la tienda y sigue sus pedidos.</div>
 </section>
+{% set filter_qs = filter_query and ('?' ~ filter_query) or '' %}
 <section class="card">
+  <form class="toolbar" method="get" action="/usuarios">
+    <label>Sin entrar hace más de
+      <select name="inactivos" onchange="this.form.submit()">
+        <option value="">— todas las cuentas —</option>
+        {% for m in inactivity_months %}<option value="{{ m }}" {% if months == m %}selected{% endif %}>{{ m }} meses</option>{% endfor %}
+      </select>
+    </label>
+    <label class="check"><input type="checkbox" name="estado" value="desactivadas" onchange="this.form.submit()" {% if only_disabled %}checked{% endif %}> Solo desactivadas</label>
+    <noscript><button class="btn btn-outline">Filtrar</button></noscript>
+    {% if months or only_disabled %}<a class="btn btn-ghost" href="/usuarios">Limpiar</a>{% endif %}
+  </form>
+  {% if months %}
+  <div class="bulk-bar">
+    <p class="muted">{{ users|length }} cuenta(s) sin entrar hace más de {{ months }} meses. Desactivar no borra pedidos ni ventas, y los clientes se reactivan solos si vuelven a iniciar sesión. Los administradores no se desactivan en bloque.</p>
+    {% if bulk_count %}<form method="post" action="/usuarios/desactivar-inactivas" onsubmit='return confirm({{ ("¿Desactivar " ~ bulk_count ~ " cuenta(s) inactiva(s)?")|tojson }})'>
+      <input type="hidden" name="months" value="{{ months }}">
+      <button class="btn btn-sm btn-outline" type="submit">Desactivar {{ bulk_count }} cuenta(s)</button>
+    </form>{% endif %}
+  </div>
+  {% endif %}
   <div class="table-wrap"><table>
-    <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Creado</th><th></th></tr></thead>
+    <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th>Creado</th><th></th></tr></thead>
     <tbody>{% for u in users %}<tr class="{% if not u.active %}row-muted{% endif %}">
       <td><div class="prod-cell"><span class="avatar sm">{{ u.display_name[:1]|upper }}</span><div><b>{{ u.display_name }}</b>{% if u.id == current_user.id %}<small>Tu cuenta</small>{% endif %}</div></div></td>
       <td>{{ u.username }}</td>
       <td><span class="badge {{ {'admin': 'status-confirmada', 'user': 'status-enviada'}.get(u.role, 'status-completada') }}">{{ role_labels.get(u.role, u.role) }}</span></td>
-      <td><span class="badge {{ 'status-completada' if u.active else 'status-anulada' }}">{{ 'Activo' if u.active else 'Inactivo' }}</span></td>
+      <td>{% if u.active %}<span class="badge status-completada">Activo</span>
+        {% elif u.disabled_reason == 'inactividad' %}<span class="badge status-pendiente" title="{{ 'Se reactiva sola cuando el cliente vuelva a iniciar sesión' if u.reactivates_on_login else 'Solo un administrador puede reactivarla' }}">Inactivo</span>
+        {% else %}<span class="badge status-anulada" title="Desactivada por un administrador: solo un administrador puede reactivarla">Bloqueado</span>{% endif %}</td>
+      <td><small>{{ u.last_login_at|localdt('%d/%m/%Y') if u.last_login_at else 'Nunca' }}</small></td>
       <td><small>{{ u.created_at|localdt('%d/%m/%Y') }}</small></td>
       <td class="actions">{% if u.id != current_user.id %}
-        <form method="post" action="/usuarios/{{ u.id }}/estado"><button class="btn btn-sm btn-outline" type="submit">{{ 'Desactivar' if u.active else 'Activar' }}</button></form>
+        <form method="post" action="/usuarios/{{ u.id }}/estado{{ filter_qs }}"><button class="btn btn-sm btn-outline" type="submit" {% if u.active %}title="No podrá entrar hasta que un administrador la reactive"{% endif %}>{{ 'Desactivar' if u.active else 'Reactivar' }}</button></form>
         <button class="btn btn-sm btn-ghost" type="button" data-open="#pw-{{ u.id }}" title="Cambiar contraseña" aria-label="Cambiar contraseña">{{ icon("key") }}</button>
-        <form method="post" action="/usuarios/{{ u.id }}/eliminar" onsubmit='return confirm({{ ("¿Eliminar la cuenta de " ~ u.display_name ~ "?")|tojson }})'><button class="btn btn-sm btn-danger-ghost" type="submit" title="Eliminar" aria-label="Eliminar">{{ icon("trash") }}</button></form>
+        {% if u.id in deletable %}<form method="post" action="/usuarios/{{ u.id }}/eliminar{{ filter_qs }}" onsubmit='return confirm({{ ("¿Eliminar para siempre la cuenta de " ~ u.display_name ~ "?")|tojson }})'><button class="btn btn-sm btn-danger-ghost" type="submit" title="Eliminar (no tiene pedidos ni ventas)" aria-label="Eliminar">{{ icon("trash") }}</button></form>
+        {% else %}<button class="btn btn-sm btn-ghost" type="button" disabled title="Tiene pedidos o ventas: desactívala para conservar el historial" aria-label="No se puede eliminar">{{ icon("trash") }}</button>{% endif %}
         <dialog id="pw-{{ u.id }}" class="modal small"><form class="form" method="post" action="/usuarios/{{ u.id }}/clave">
           <div class="modal-head"><h2>Nueva contraseña</h2><button type="button" class="x" data-close aria-label="Cerrar">{{ icon("x") }}</button></div>
           <p class="muted">Para {{ u.display_name }} ({{ u.username }})</p>
