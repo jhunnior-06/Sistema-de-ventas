@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.database import SessionLocal
-from app.main import app
+from app.main import app, reset_admin_password
 from app.models import InventoryMovement, Product, Sale
 from tests.conftest import create_product, login
 
@@ -221,3 +221,22 @@ def test_login_page_has_no_role_tabs_and_keeps_destination(client):
     assert client.get("/admin", follow_redirects=False).headers["location"] == "/login"
     response = client.get("/productos", follow_redirects=False)
     assert response.headers["location"] == "/login?next=/productos"
+
+
+def test_admin_reset_password_recovers_access(client, monkeypatch):
+    monkeypatch.setenv("ADMIN_RESET_PASSWORD", "nueva-clave-123")
+    reset_admin_password()
+
+    assert login(client, "admin", "admin12345").headers["location"] != "/"
+    response = login(client, "admin", "nueva-clave-123")
+    assert response.status_code == 303 and response.headers["location"] == "/"
+
+
+def test_admin_reset_password_ignores_short_or_missing_value(client, monkeypatch):
+    monkeypatch.delenv("ADMIN_RESET_PASSWORD", raising=False)
+    reset_admin_password()
+    monkeypatch.setenv("ADMIN_RESET_PASSWORD", "corta")
+    reset_admin_password()
+
+    response = login(client, "admin", "admin12345")
+    assert response.status_code == 303 and response.headers["location"] == "/"
