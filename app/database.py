@@ -51,6 +51,10 @@ def get_db():
 # Columnas agregadas después de la primera versión. create_all no modifica tablas
 # existentes, así que se añaden aquí para no perder los datos ya registrados.
 NEW_COLUMNS: dict[str, dict[str, str]] = {
+    "users": {
+        "last_login_at": "TIMESTAMP",
+        "disabled_reason": "VARCHAR(20)",
+    },
     "sales": {
         "status": "VARCHAR(20) NOT NULL DEFAULT 'completada'",
         "channel": "VARCHAR(20) NOT NULL DEFAULT 'tienda'",

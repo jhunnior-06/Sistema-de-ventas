@@ -6,6 +6,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import BUSINESS
 from app.database import get_db
 from app.deps import (
     customer_profile,
@@ -18,6 +19,7 @@ from app.models import (
     User,
 )
 from app.security import hash_password, verify_password
+from app.timeutils import utcnow
 from app.web import (
     clean,
     redirect,
@@ -27,6 +29,13 @@ from app.web import (
 )
 
 router = APIRouter()
+
+
+
+def inactive_account_message() -> str:
+    contact = BUSINESS.get("whatsapp") or BUSINESS.get("phone")
+    message = "Tu cuenta está desactivada. Comunícate con la tienda y la reactivaremos"
+    return f"{message} ({contact})." if contact else f"{message}."
 
 @router.get("/admin")
 @router.get("/cliente")
@@ -51,9 +60,16 @@ def login(
     """Clientes, vendedores y administradores ingresan por aquí; el rol decide su área."""
     next_url = safe_next(next)
     user = db.scalar(select(User).where(User.username == username.strip().lower()))
-    if not user or not user.active or not verify_password(password, user.password_hash):
-        back = "/login" + (f"?next={quote(next_url)}" if next_url else "")
+    back = "/login" + (f"?next={quote(next_url)}" if next_url else "")
+    if not user or not verify_password(password, user.password_hash):
         return redirect(back, error="Usuario o contraseña incorrectos")
+    if not user.active:
+        if not user.reactivates_on_login:
+            return redirect(back, error=inactive_account_message())
+        user.active = True  # Cliente que vuelve: se reactiva solo.
+        user.disabled_reason = None
+    user.last_login_at = utcnow()
+    db.commit()
     request.session.clear()
     request.session["user_id"] = user.id
     return RedirectResponse(next_url or home_for(user), status_code=303)
@@ -77,7 +93,7 @@ def customer_register(
     if db.scalar(select(User).where(User.username == username)):
         return redirect("/registro", error="El usuario ya existe")
     user = User(display_name=display_name.strip(), username=username,
-                password_hash=hash_password(password), role="customer")
+                password_hash=hash_password(password), role="customer", last_login_at=utcnow())
     db.add(user)
     db.flush()
     db.add(Customer(name=user.display_name, phone=clean(phone), user_id=user.id))
