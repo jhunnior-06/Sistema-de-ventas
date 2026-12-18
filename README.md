@@ -104,3 +104,7 @@ En **Settings → Environment Variables** configura:
 - Opcionales: `BUSINESS_NAME`, `BUSINESS_RUC`, `BUSINESS_ADDRESS`, `BUSINESS_PHONE`, `BUSINESS_WHATSAPP`, `APP_TIMEZONE`, `PAYMENT_PROVIDER`
 
 No uses SQLite en Vercel porque el almacenamiento de las funciones no es permanente.
+
+### Acceso de administrador en producción
+
+El usuario administrador se crea **solo en el primer arranque** con `ADMIN_USERNAME` (por defecto `admin`) y `ADMIN_PASSWORD`. Si después cambias esas variables en Vercel, la cuenta ya creada no cambia: para cambiar la contraseña entra al panel, haz clic en tu nombre (abajo a la izquierda) y usa **Cambiar contraseña**.
