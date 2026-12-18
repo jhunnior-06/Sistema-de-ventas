@@ -34,3 +34,12 @@ def get_initial_admin() -> tuple[str, str, str]:
             )
         password = "admin123"
     return username, display_name, password
+
+
+def get_admin_reset_password() -> str | None:
+    """Contraseña de emergencia para recuperar al admin (variable ADMIN_RESET_PASSWORD).
+
+    Solo debe estar definida mientras se recupera el acceso; luego hay que borrarla.
+    """
+    password = os.getenv("ADMIN_RESET_PASSWORD", "").strip()
+    return password or None
