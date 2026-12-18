@@ -258,11 +258,16 @@ dialog.modal > form, dialog.modal > div { padding: 24px; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .auth-note { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; padding: 12px 14px; border-radius: 12px; background: #f7f6fc; color: var(--muted); font-size: .84rem; }
 .auth-note .ic { color: var(--primary); margin-top: 1px; }
-.auth-roles { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 12px; max-width: 420px; }
-.auth-roles li { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(8px); }
-.auth-roles li > .ic { width: 40px; height: 40px; padding: 9px; box-sizing: border-box; border-radius: 12px; background: #fff; color: var(--primary); }
-.auth-roles b { display: block; font-size: 1rem; }
-.auth-roles small { opacity: .88; font-size: .85rem; }
+.auth-perks { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 460px; }
+.auth-perks li { display: grid; gap: 4px; align-content: start; padding: 16px; border-radius: 18px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .22); backdrop-filter: blur(8px); transition: transform .2s, background .2s; }
+.auth-perks li:hover { transform: translateY(-3px); background: rgba(255, 255, 255, .2); }
+.auth-perks li > .ic { width: 40px; height: 40px; padding: 9px; box-sizing: border-box; border-radius: 12px; background: #fff; color: var(--primary); margin-bottom: 6px; }
+.auth-perks b { font-size: 1rem; line-height: 1.25; }
+.auth-perks small { opacity: .88; font-size: .84rem; line-height: 1.35; }
+.auth-pay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 18px; max-width: 460px; font-weight: 700; font-size: .92rem; }
+.auth-pay > .ic { width: 20px; height: 20px; }
+.auth-pay ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.auth-pay li { padding: 4px 11px; border-radius: 999px; background: #fff; color: var(--primary); font-size: .8rem; font-weight: 800; }
 .float-card .ic { color: var(--primary); }
 .access-options { display: grid; gap: 12px; margin: 20px 0; }
 .access-option { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1.5px solid var(--line); border-radius: 16px; color: var(--ink); text-decoration: none !important; transition: .2s; }
@@ -301,7 +306,14 @@ dialog.modal > form, dialog.modal > div { padding: 24px; }
 
 @media (max-width: 860px) {
   .auth { grid-template-columns: 1fr; }
-  .auth-roles { display: none; }
+  .auth-perks { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 16px; }
+  .auth-perks li { padding: 10px 4px; border-radius: 14px; justify-items: center; text-align: center; }
+  .auth-perks li:hover { transform: none; }
+  .auth-perks li > .ic { width: 30px; height: 30px; padding: 6px; margin-bottom: 2px; }
+  .auth-perks small { display: none; }
+  .auth-perks b { font-size: .72rem; }
+  .auth-pay { margin-top: 12px; font-size: .8rem; gap: 6px 8px; }
+  .auth-pay li { padding: 3px 9px; font-size: .74rem; }
   .auth-art { padding: 26px 24px 30px; min-height: 0; }
   .auth-art-copy h2 { font-size: 1.8rem; margin-top: 18px; }
   .auth-floating { display: none; }
