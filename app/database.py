@@ -101,6 +101,12 @@ NEW_COLUMNS: dict[str, dict[str, str]] = {
         "offer_price": "NUMERIC(12, 2)",
         "featured": "BOOLEAN NOT NULL DEFAULT FALSE",
         "owner_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
+        "brand": "VARCHAR(80)",
+        "model": "VARCHAR(80)",
+        "warranty": "VARCHAR(120)",
+        "highlights": "TEXT",
+        "specs": "TEXT",
+        "in_box": "TEXT",
     },
     "sale_items": {
         "unit_cost": "NUMERIC(12, 2)",

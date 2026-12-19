@@ -201,3 +201,22 @@ document.addEventListener("click", event => {
     });
   });
 })();
+
+// Ficha del producto: filas de especificaciones (característica + valor).
+(() => {
+  const rowHtml = () => `<div class="spec-row"><input name="spec_key" maxlength="60" placeholder="Característica" aria-label="Característica"><input name="spec_value" maxlength="200" placeholder="Valor" aria-label="Valor"><button type="button" class="btn btn-icon btn-ghost" data-spec-remove aria-label="Quitar"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg?v=${document.querySelector('meta[name="vf-v"]')?.content || ""}#x"></use></svg></button></div>`;
+  const addRow = editor => {
+    const rows = editor.querySelector("[data-spec-rows]");
+    rows.insertAdjacentHTML("beforeend", rowHtml());
+    return rows.lastElementChild;
+  };
+  document.querySelectorAll("[data-spec-editor]").forEach(editor => {
+    if (!editor.querySelector(".spec-row")) { addRow(editor); addRow(editor); }
+  });
+  document.addEventListener("click", event => {
+    const add = event.target.closest("[data-spec-add]");
+    if (add) { addRow(add.closest("[data-spec-editor]")).querySelector("input").focus(); return; }
+    const remove = event.target.closest("[data-spec-remove]");
+    if (remove) remove.closest(".spec-row").remove();
+  });
+})();

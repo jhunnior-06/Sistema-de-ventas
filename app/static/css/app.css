@@ -87,6 +87,14 @@ label.check { display: flex; align-items: center; gap: 10px; align-self: end; pa
 label.check input { width: 20px; height: 20px; accent-color: var(--primary); }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+/* Ficha del producto en el formulario del vendedor. */
+.sheet-fields { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 12px 14px 14px; margin: 0; display: grid; gap: 12px; min-width: 0; }
+.sheet-fields legend { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: .9rem; color: var(--ink); padding: 0 6px; }
+.sheet-fields legend small, .sheet-fields label small { font-weight: 500; }
+.spec-editor { display: grid; gap: 8px; justify-items: start; }
+.spec-title { font-weight: 600; font-size: .85rem; color: var(--ink); }
+.spec-rows { display: grid; gap: 8px; width: 100%; }
+.spec-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 8px; align-items: center; }
 .form-msg { margin: 0; font-weight: 600; font-size: .88rem; min-height: 1px; }
 .form-msg.error { color: var(--danger); }
 .form-msg.success { color: var(--success); }
@@ -347,5 +355,8 @@ body.courier { background: #f5f3ff; min-height: 100vh; display: grid; place-item
 .courier-card h1 { margin: 0; font-size: 1.4rem; }
 .courier-link { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
 .courier-link input { flex: 1; min-width: 200px; }
-.phone-field { display: grid; grid-template-columns: minmax(96px, auto) 1fr; gap: 8px; }
-.phone-field select { padding-right: 28px; }
+/* Celular: selector de país compacto + número ancho, siempre en su propia fila. */
+.phone-field { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 8px; }
+.phone-field select { min-width: 0; padding-right: 26px; }
+.phone-field input { min-width: 0; letter-spacing: .02em; }
+.grid-2:has(.phone-field), .grid-3:has(.phone-field) { grid-template-columns: 1fr; }

@@ -193,6 +193,27 @@ a.perk:hover::after { transform: translateX(3px); color: var(--primary); }
 .pdp-price em { font-style: normal; font-weight: 700; color: var(--success); font-size: .88rem; }
 .pdp-flash { display: inline-flex; align-items: center; gap: 4px; width: 100%; font-weight: 800; color: var(--accent); font-size: .85rem; }
 .pdp-desc { color: var(--text); white-space: pre-line; }
+.pdp-desc-short { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 4px; }
+.pdp-more { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; font-size: .85rem; color: var(--primary); }
+.pdp-about { margin: 6px 0 12px; }
+.pdp-about h2 { font-size: 1rem; margin: 0 0 6px; }
+.pdp-about ul, .pdp-bullets { margin: 0 0 6px; padding-left: 20px; display: grid; gap: 6px; line-height: 1.5; }
+.pdp-about li::marker, .pdp-bullets li::marker { color: var(--primary); }
+/* Bloque de detalles como en Amazon/AliExpress. */
+.pdp-details { background: #fff; padding: 26px; border-radius: 24px; box-shadow: var(--shadow); margin-bottom: 26px; }
+.pdp-details > h2 { margin: 0 0 16px; }
+.pdp-details-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; align-items: start; }
+.pdp-details-main { display: grid; gap: 22px; }
+.pdp-block h3 { display: flex; align-items: center; gap: 8px; font-size: 1rem; margin: 0 0 10px; }
+.pdp-block .pdp-desc { margin: 0; line-height: 1.6; }
+.pdp-inbox { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; }
+.pdp-inbox li { display: flex; align-items: center; gap: 8px; background: #f8f6ff; border-radius: 12px; padding: 10px 12px; font-weight: 600; font-size: .88rem; }
+.pdp-inbox .ic { color: var(--success); flex: none; }
+.spec-table { width: 100%; border-collapse: collapse; font-size: .88rem; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+.spec-table th, .spec-table td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.spec-table tr:last-child th, .spec-table tr:last-child td { border-bottom: 0; }
+.spec-table th { text-transform: none; letter-spacing: normal; font-size: .88rem; width: 42%; background: #f8f6ff; color: var(--muted); font-weight: 600; }
+.spec-table td { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .pdp-perks { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 8px; font-size: .9rem; font-weight: 500; }
 .pdp-perks li { display: flex; align-items: center; gap: 10px; }
 .pdp-wa { margin: -6px 0 18px; }
@@ -308,6 +329,7 @@ a.perk:hover::after { transform: translateX(3px); color: var(--primary); }
   .hero { grid-template-columns: 1fr; }
   .hero-side { grid-template-columns: 1fr 1fr; }
   .pdp { grid-template-columns: 1fr; gap: 20px; }
+  .pdp-details-grid { grid-template-columns: 1fr; }
   .reviews-grid { grid-template-columns: 1fr; }
   .cart-layout, .track-grid { grid-template-columns: 1fr; }
   .summary { position: static; }
@@ -350,7 +372,7 @@ a.perk:hover::after { transform: translateX(3px); color: var(--primary); }
   .order-thumbs { grid-column: 1 / -1; }
   .steps { font-size: .7rem; }
   .step span { font-size: .7rem; }
-  .pdp { padding: 16px; }
+  .pdp, .pdp-details { padding: 16px; }
   .store-footer-inner { grid-template-columns: 1fr; }
 }
 
@@ -426,10 +448,24 @@ a.perk:hover::after { transform: translateX(3px); color: var(--primary); }
 .checkout-form .address-choice label { display: flex; flex-direction: row; align-items: flex-start; text-align: left; }
 .checkout-form .address-choice label span { flex: 1; }
 .addr-tag { background: #efe9ff; color: #5b2bff; font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
-.cart-detail summary { cursor: pointer; color: #5b2bff; font-weight: 700; font-size: .82rem; margin-top: 2px; }
-.cart-detail-body { margin-top: 8px; padding: 12px 14px; background: #f8f6ff; border-radius: 12px; font-size: .85rem; display: grid; gap: 8px; }
-.cart-detail-body p { margin: 0; white-space: pre-line; }
-.cart-detail-body dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
-.cart-detail-body dt { color: var(--muted); }
-.cart-detail-body dd { margin: 0; font-weight: 600; }
-.cart-detail[open] ~ .cart-item-desc, .cart-item-info:has(.cart-detail[open]) .cart-item-desc { display: none; }
+.cart-detail-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0; cursor: pointer; color: var(--primary); font: inherit; font-weight: 700; font-size: .82rem; }
+.cart-detail-btn:hover { text-decoration: underline; }
+/* Panel lateral con la ficha del producto (carrito). */
+.pdrawer { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(480px, 100vw); max-width: 100vw; border: 0; padding: 0; background: #fff; box-shadow: var(--shadow-lg); display: none; flex-direction: column; }
+.pdrawer[open] { display: flex; animation: pdrawer-in .22s ease-out; }
+.pdrawer::backdrop { background: rgba(22, 19, 46, .45); }
+@keyframes pdrawer-in { from { transform: translateX(40px); opacity: 0; } }
+.pdrawer-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+.pdrawer-head h2 { font-size: 1.1rem; margin: 0; }
+.pdrawer-body { flex: 1; overflow-y: auto; padding: 18px; display: grid; gap: 20px; align-content: start; }
+.pdrawer-body h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: .95rem; }
+.pdrawer-top { display: grid; grid-template-columns: 110px 1fr; gap: 14px; align-items: center; }
+.pdrawer-img { width: 110px; height: 110px; border-radius: 16px; }
+.pdrawer-top h3 { margin: 0 0 4px; font-size: 1.02rem; }
+.pdrawer-top small { display: inline-flex; align-items: center; gap: 4px; }
+.pdrawer-price { margin-top: 6px; font-size: 1.15rem; }
+.pdrawer-price s { color: var(--muted); font-size: .85rem; }
+.pdrawer-desc { margin: 0; white-space: pre-line; line-height: 1.55; font-size: .9rem; }
+.pdrawer .pdp-inbox { grid-template-columns: 1fr 1fr; }
+.pdrawer-foot { display: flex; gap: 10px; justify-content: flex-end; padding: 14px 18px; border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .pdrawer[open] { animation: none; } }

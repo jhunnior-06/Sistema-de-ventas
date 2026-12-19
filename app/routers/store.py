@@ -257,7 +257,7 @@ def store_products_api(request: Request, db: Session = Depends(get_db)):
         "icon": category_icon(p.category),
         "price": float(p.price), "sale_price": float(p.sale_price), "has_offer": p.has_offer,
         "discount_percent": p.discount_percent, "stock": p.stock, "code": p.code,
-        "description": (p.description or "")[:2000],
+        "description": (p.description or "")[:2000], "details": p.details.as_dict(),
         "store_id": p.owner_id, "store_name": p.owner.store_label if p.owner else None,
     } for p in products]
 

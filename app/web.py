@@ -23,6 +23,7 @@ from app.models import (
     SALE_STATUSES,
     SHIPPING_CARRIERS,
 )
+from app.product_details import load_specs
 from app.timeutils import to_local
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -129,7 +130,7 @@ templates.env.globals.update(
     order_step_labels=ORDER_STEP_LABELS, delivery_methods=DELIVERY_METHODS,
     shipping_carriers=SHIPPING_CARRIERS, phone_countries=list(COUNTRIES.values()),
     payment_statuses=PAYMENT_STATUSES, icon=icon, category_icon=category_icon,
-    asset=asset, asset_version=ASSET_VERSION,
+    asset=asset, asset_version=ASSET_VERSION, load_specs=load_specs,
 )
 
 

@@ -30,7 +30,50 @@
 
   // Productos que el cliente desmarcó (siguen en el carrito, pero no se compran ahora).
   const OFF_KEY = "vf_cart_off";
-  const openDetails = new Set();  // Detalles abiertos: se mantienen al cambiar cantidades.
+  // Resumen corto bajo el nombre: primer punto clave o inicio de la descripción.
+  const summary = p => {
+    const d = p.details || {};
+    const h = (d.highlights || [])[0];
+    return h ? (h.title ? `${h.title}: ${h.text}` : h.text) : (d.intro || p.description || "");
+  };
+
+  // Ficha del producto en un panel lateral, como en Amazon/AliExpress.
+  const drawer = document.createElement("dialog");
+  drawer.className = "pdrawer";
+  drawer.setAttribute("aria-label", "Detalles del producto");
+  document.body.append(drawer);
+  drawer.addEventListener("click", event => {
+    if (event.target === drawer || event.target.closest("[data-drawer-close]")) drawer.close();
+  });
+
+  function detailHtml(p) {
+    const esc = VF.escapeHtml, d = p.details || {};
+    const specs = [...(d.specs || [])];
+    if (p.category) specs.push(["Categoría", p.category]);
+    if (p.code) specs.push(["Código (SKU)", p.code]);
+    specs.push(["Garantía", d.warranty || "Consultar con la tienda"]);
+    if (p.store_name) specs.push(["Vendido por", p.store_name]);
+    specs.push(["Disponibles", `${p.stock} uds.`]);
+    return `<div class="pdrawer-head">
+        <h2>Detalles del producto</h2>
+        <button type="button" class="btn btn-icon btn-ghost" data-drawer-close aria-label="Cerrar">${VF.icon("x")}</button>
+      </div>
+      <div class="pdrawer-body">
+        <div class="pdrawer-top">
+          <span class="pimg pimg-${p.id % 6} pdrawer-img">${pimg(p)}</span>
+          <div>
+            <h3>${esc(p.name)}</h3>
+            ${p.store_name ? `<small class="muted">${VF.icon("store")}Vendido por <b>${esc(p.store_name)}</b></small>` : ""}
+            <div class="pdrawer-price"><b>${VF.currency(p.price)}</b>${p.has_offer ? ` <s>${VF.currency(p.sale_price)}</s> <span class="tag tag-hot inline">-${p.discount_percent}%</span>` : ""}</div>
+          </div>
+        </div>
+        ${(d.highlights || []).length ? `<section><h4>Acerca de este artículo</h4><ul class="pdp-bullets">${d.highlights.map(h => `<li>${h.title ? `<b>${esc(h.title)}:</b> ` : ""}${esc(h.text)}</li>`).join("")}</ul></section>` : ""}
+        ${d.intro ? `<section><h4>Descripción</h4><p class="pdrawer-desc">${esc(d.intro)}</p></section>` : ""}
+        <section><h4>Especificaciones</h4><table class="spec-table"><tbody>${specs.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table></section>
+        ${(d.in_box || []).length ? `<section><h4>${VF.icon("package")}Qué incluye</h4><ul class="pdp-inbox">${d.in_box.map(i => `<li>${VF.icon("check")}${esc(i)}</li>`).join("")}</ul></section>` : ""}
+      </div>
+      <div class="pdrawer-foot"><a class="btn btn-outline" href="/producto/${p.id}">Ver página completa</a><button type="button" class="btn btn-primary" data-drawer-close>Listo</button></div>`;
+  }
   const offIds = () => new Set(JSON.parse(localStorage.getItem(OFF_KEY) || "[]").map(String));
   const saveOff = set => localStorage.setItem(OFF_KEY, JSON.stringify([...set]));
   const selectedItems = () => {
@@ -47,22 +90,8 @@
         <div class="cart-item-info">
           <a href="/producto/${p.id}" class="cart-item-name">${esc(p.name)}</a>
           <small class="muted">${[p.category, p.code ? `Cód. ${p.code}` : ""].filter(Boolean).map(esc).join(" · ")}</small>
-          ${p.description ? `<small class="cart-item-desc">${esc(p.description)}</small>` : ""}
-          <details class="cart-detail" data-detail="${p.id}" ${openDetails.has(String(p.id)) ? "open" : ""}>
-            <summary>Ver detalle del producto</summary>
-            <div class="cart-detail-body">
-              ${p.description ? `<p>${esc(p.description)}</p>` : ""}
-              <dl>
-                ${p.store_name ? `<dt>Tienda</dt><dd>${esc(p.store_name)}</dd>` : ""}
-                ${p.category ? `<dt>Categoría</dt><dd>${esc(p.category)}</dd>` : ""}
-                ${p.code ? `<dt>Código</dt><dd>${esc(p.code)}</dd>` : ""}
-                <dt>Precio</dt><dd>${VF.currency(p.price)}${p.has_offer ? ` (antes ${VF.currency(p.sale_price)}, -${p.discount_percent}%)` : ""}</dd>
-                <dt>Disponibles</dt><dd>${p.stock} uds.</dd>
-                <dt>Entrega</dt><dd>Envío a domicilio o recojo, coordinado por la tienda</dd>
-              </dl>
-              <a href="/producto/${p.id}">Ver página completa del producto →</a>
-            </div>
-          </details>
+          ${summary(p) ? `<small class="cart-item-desc">${esc(summary(p))}</small>` : ""}
+          <button type="button" class="cart-detail-btn" data-detail="${p.id}">${VF.icon("eye")}Ver detalles del producto</button>
           <div class="cart-item-price"><b>${VF.currency(p.price)}</b>${p.has_offer ? ` <s>${VF.currency(p.sale_price)}</s> <span class="tag tag-hot inline">-${p.discount_percent}%</span>` : ""}</div>
           ${saving > 0.001 ? `<small class="save-note">Ahorras ${VF.currency(saving)}</small>` : ""}
           ${p.stock <= 5 ? `<small class="stock-warn">Quedan ${p.stock}</small>` : `<small class="muted">Disponible: ${p.stock} uds.</small>`}
@@ -123,11 +152,12 @@
     document.getElementById("sum-save").textContent = `− ${VF.currency(saving)}`;
   }
 
-  list.addEventListener("toggle", event => {
-    const detail = event.target.closest?.("[data-detail]");
-    if (!detail) return;
-    if (detail.open) openDetails.add(detail.dataset.detail); else openDetails.delete(detail.dataset.detail);
-  }, true);
+  list.addEventListener("click", event => {
+    const button = event.target.closest("[data-detail]");
+    if (!button || !products[button.dataset.detail]) return;
+    drawer.innerHTML = detailHtml(products[button.dataset.detail]);
+    drawer.showModal();
+  });
 
   list.addEventListener("change", event => {
     const off = offIds();

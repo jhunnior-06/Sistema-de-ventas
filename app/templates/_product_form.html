@@ -10,7 +10,28 @@
     </span>
   </label>
 </div>
-<label>Descripción<textarea name="description" rows="3" placeholder="Lo que el cliente verá en la tienda">{{ (p.description or '') if p else '' }}</textarea></label>
+<label>Descripción<textarea name="description" rows="3" placeholder="Presenta el producto en pocas líneas">{{ (p.description or '') if p else '' }}</textarea></label>
+<fieldset class="sheet-fields">
+  <legend>{{ icon("clipboard") }}Ficha del producto <small>(se muestra ordenada, como en Amazon o AliExpress)</small></legend>
+  <div class="grid-3">
+    <label>Marca<input name="brand" maxlength="80" value="{{ (p.brand or '') if p else '' }}" placeholder="Ej. Sony"></label>
+    <label>Modelo<input name="model" maxlength="80" value="{{ (p.model or '') if p else '' }}" placeholder="Ej. WH-CH520"></label>
+    <label>Garantía<input name="warranty" maxlength="120" value="{{ (p.warranty or '') if p else '' }}" placeholder="Ej. 6 meses con la tienda"></label>
+  </div>
+  <label>Acerca de este artículo <small class="muted">· un punto por línea; usa «Título: detalle» para resaltar</small>
+    <textarea name="highlights" rows="4" placeholder="Sonido envolvente: bajos potentes y agudos nítidos&#10;Batería: hasta 30 horas de música">{{ (p.highlights or '') if p else '' }}</textarea></label>
+  <div class="spec-editor" data-spec-editor>
+    <span class="spec-title">Especificaciones <small class="muted">· color, material, peso, medidas, conectividad…</small></span>
+    <div class="spec-rows" data-spec-rows>
+      {% for key, value in (load_specs(p.specs) if p else []) %}
+      <div class="spec-row"><input name="spec_key" maxlength="60" value="{{ key }}" placeholder="Característica" aria-label="Característica"><input name="spec_value" maxlength="200" value="{{ value }}" placeholder="Valor" aria-label="Valor"><button type="button" class="btn btn-icon btn-ghost" data-spec-remove aria-label="Quitar">{{ icon("x") }}</button></div>
+      {% endfor %}
+    </div>
+    <button type="button" class="btn btn-sm btn-outline" data-spec-add>{{ icon("plus") }}Agregar especificación</button>
+  </div>
+  <label>Qué incluye <small class="muted">· un elemento por línea</small>
+    <textarea name="in_box" rows="3" placeholder="Audífonos&#10;Cable de carga USB-C&#10;Manual de usuario">{{ (p.in_box or '') if p else '' }}</textarea></label>
+</fieldset>
 {% set external_url = (p.image_url or '') if p and not (p.image_url or '').startswith('/imagenes/') else '' %}
 <div class="photo-field" data-photo-field>
   <span class="photo-label">Foto del producto</span>
