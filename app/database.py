@@ -60,6 +60,9 @@ NEW_COLUMNS: dict[str, dict[str, str]] = {
         "store_whatsapp": "VARCHAR(20)",
         "store_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
     },
+    "customer_addresses": {
+        "country": "VARCHAR(40) NOT NULL DEFAULT 'Perú'",
+    },
     "customers": {
         "store_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
     },

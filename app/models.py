@@ -169,6 +169,7 @@ class CustomerAddress(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     label: Mapped[str] = mapped_column(String(40), default="Casa")
+    country: Mapped[str] = mapped_column(String(40), default="Perú")
     recipient_name: Mapped[str] = mapped_column(String(160))
     recipient_phone: Mapped[str] = mapped_column(String(30))
     department: Mapped[str] = mapped_column(String(40))
@@ -185,7 +186,7 @@ class CustomerAddress(Base):
     @property
     def full_text(self) -> str:
         """Dirección completa en una línea (se copia al pedido)."""
-        parts = [self.street, self.apartment, self.district, self.province, self.department]
+        parts = [self.street, self.apartment, self.district, self.province, self.department, self.country]
         text_value = ", ".join(p for p in parts if p)
         return f"{text_value}. Ref.: {self.reference}" if self.reference else text_value
 

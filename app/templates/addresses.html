@@ -9,13 +9,15 @@
     <label>Celular *<input name="recipient_phone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" value="{{ a.recipient_phone if a else '' }}"></label>
   </div>
   <h3>Dirección</h3>
-  <div class="grid-3">
-    <label>Departamento *<select name="department" required data-department><option value="">Elige…</option>{% for d in departments %}<option {% if a and a.department == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
-    <label>Provincia *<input name="province" required maxlength="80" list="provinces-{{ a.id if a else 'new' }}" value="{{ a.province if a else '' }}" data-province></label>
-    <label>Distrito *<input name="district" required maxlength="80" list="districts-{{ a.id if a else 'new' }}" value="{{ a.district if a else '' }}" data-district></label>
+  <div class="grid-2">
+    <label>País *<select name="country" required>{% for c in countries %}<option {% if a and a.country == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+    <label>Departamento *<select name="department" required data-department><option value="">Elige el departamento</option>{% for d in departments %}<option {% if a and a.department == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
   </div>
-  <datalist id="provinces-{{ a.id if a else 'new' }}" data-province-list></datalist>
-  <datalist id="districts-{{ a.id if a else 'new' }}" data-district-list></datalist>
+  <div class="grid-2">
+    <label>Provincia *<select name="province" required data-province data-value="{{ a.province if a else '' }}" disabled><option value="">Primero elige el departamento</option></select></label>
+    <label>Distrito *<select name="district" required data-district data-value="{{ a.district if a else '' }}" disabled><option value="">Primero elige la provincia</option></select></label>
+  </div>
+  <label data-district-other hidden>Escribe tu distrito *<input name="district_other" maxlength="80"></label>
   <label>Calle / avenida y número *<input name="street" required maxlength="200" placeholder="Av. Arequipa 1234" value="{{ a.street if a else '' }}"></label>
   <div class="grid-2">
     <label>Piso, depto, interior o lote (opcional)<input name="apartment" maxlength="100" placeholder="Dpto. 502, Torre B" value="{{ a.apartment or '' if a else '' }}"></label>
@@ -42,7 +44,7 @@
     <div class="address-head"><b>{{ a.label }}</b>{% if a.is_default %}<span class="tag">Principal</span>{% endif %}</div>
     <p><b>{{ a.recipient_name }}</b> · {{ a.recipient_phone }}</p>
     <p>{{ a.street }}{% if a.apartment %}, {{ a.apartment }}{% endif %}</p>
-    <p>{{ a.district }}, {{ a.province }}, {{ a.department }}</p>
+    <p>{{ a.district }}, {{ a.province }}, {{ a.department }}, {{ a.country }}</p>
     <p class="muted">Ref.: {{ a.reference }}</p>
     {% if a.lat is not none %}<p class="muted">{{ icon("pin") }} Ubicación marcada en el mapa</p>{% endif %}
     <div class="address-actions">
@@ -58,6 +60,5 @@
     {{ address_form(none, "/mis-direcciones", "Guardar dirección") }}
   </article>
 </section>
-<script id="address-data" type="application/json">{{ {"provinces": {"Lima": lima_provinces, "Callao": ["Callao"]}, "districts": district_suggestions}|tojson }}</script>
 <script src="/static/js/addresses.js"></script>
 {% endblock %}
