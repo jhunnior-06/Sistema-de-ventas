@@ -20,6 +20,7 @@ from app.models import (
     ProductImage,
     User,
 )
+from app.product_details import lines_text, specs_json
 from app.services import (
     adjust_stock,
     money,
@@ -111,6 +112,16 @@ class NotOwner(Exception):
     """El producto existe pero es de otro administrador."""
 
 
+def apply_details(product: Product, brand, model, warranty, highlights, in_box, spec_keys, spec_values) -> None:
+    """Guarda la ficha ordenada (marca, modelo, puntos clave, especificaciones...)."""
+    product.brand = (clean(brand) or "")[:80] or None
+    product.model = (clean(model) or "")[:80] or None
+    product.warranty = (clean(warranty) or "")[:120] or None
+    product.highlights = lines_text(highlights)
+    product.in_box = lines_text(in_box)
+    product.specs = specs_json(spec_keys, spec_values)
+
+
 def own_product(db: Session, product_id: int, user: User) -> Product:
     """Producto del admin actual. Cada admin es una tienda aparte (como un vendedor de
     marketplace): nadie puede editar, ocultar, borrar ni mover el stock de otro."""
@@ -153,6 +164,10 @@ def create_product(
     min_stock: str = Form("5"), image_url: str | None = Form(None),
     offer_price: str | None = Form(None), featured: str | None = Form(None),
     image_file: UploadFile | None = File(None),
+    brand: str | None = Form(None), model: str | None = Form(None),
+    warranty: str | None = Form(None), highlights: str | None = Form(None),
+    in_box: str | None = Form(None), spec_key: list[str] = Form([]),
+    spec_value: list[str] = Form([]),
     db: Session = Depends(get_db),
 ):
     current_user = require_admin(request, db)
@@ -170,6 +185,7 @@ def create_product(
         category=clean(category), cost_price=cost, sale_price=sale, stock=stock_value,
         min_stock=min_value, offer_price=offer, featured=bool(featured), owner_id=current_user.id,
     )
+    apply_details(product, brand, model, warranty, highlights, in_box, spec_key, spec_value)
     db.add(product)
     db.flush()
     apply_image(product, photo, image)
@@ -187,6 +203,10 @@ def update_product(
     min_stock: str = Form("5"), image_url: str | None = Form(None),
     offer_price: str | None = Form(None), featured: str | None = Form(None),
     image_file: UploadFile | None = File(None), remove_image: str | None = Form(None),
+    brand: str | None = Form(None), model: str | None = Form(None),
+    warranty: str | None = Form(None), highlights: str | None = Form(None),
+    in_box: str | None = Form(None), spec_key: list[str] = Form([]),
+    spec_value: list[str] = Form([]),
     db: Session = Depends(get_db),
 ):
     current_user = require_admin(request, db)
@@ -214,6 +234,7 @@ def update_product(
     apply_image(product, photo, image, remove=bool(remove_image))
     product.offer_price = offer
     product.featured = bool(featured)
+    apply_details(product, brand, model, warranty, highlights, in_box, spec_key, spec_value)
     if stock_value != product.stock:
         delta = stock_value - product.stock
         product.stock = stock_value

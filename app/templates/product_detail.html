@@ -2,6 +2,7 @@
 {% from "_macros.html" import product_card, product_image, stars %}
 {% block title %}{{ product.name }} · {{ business.name }}{% endblock %}
 {% block content %}
+{% set d = product.details %}
 <nav class="crumbs"><a href="/tienda">Inicio</a> › {% if product.category %}<a href="/tienda?categoria={{ product.category|urlencode }}">{{ product.category }}</a> › {% endif %}<span>{{ product.name }}</span></nav>
 <section class="pdp" data-product-id="{{ product.id }}" data-name="{{ product.name }}">
   <div class="pdp-gallery viewer-3d is-idle" data-viewer-3d tabindex="0" role="img" aria-label="Foto de {{ product.name }} en 3D. Arrastra o usa las flechas para girarla.">
@@ -27,7 +28,13 @@
       <strong>{{ product.price|currency }}</strong>
       {% if product.has_offer %}<s>{{ product.sale_price|currency }}</s><em>Ahorras {{ (product.sale_price - product.price)|currency }}</em>{% endif %}
     </div>
-    {% if product.description %}<p class="pdp-desc">{{ product.description }}</p>{% endif %}
+    {% if d.highlights %}
+    <div class="pdp-about">
+      <h2>Acerca de este artículo</h2>
+      <ul>{% for h in d.highlights[:5] %}<li>{% if h.title %}<b>{{ h.title }}:</b> {% endif %}{{ h.text }}</li>{% endfor %}</ul>
+      <a href="#detalles" class="pdp-more">Ver todos los detalles {{ icon("chevron-down") }}</a>
+    </div>
+    {% elif d.intro %}<p class="pdp-desc pdp-desc-short">{{ d.intro }}</p><a href="#detalles" class="pdp-more">Ver todos los detalles {{ icon("chevron-down") }}</a>{% endif %}
     <ul class="pdp-perks">
       <li>{{ icon("truck") }}Envío a domicilio o recojo en tienda</li>
       <li>{{ icon("lock") }}Pago seguro al confirmar tu pedido</li>
@@ -58,6 +65,36 @@
     <div class="alert error">Este producto está agotado por ahora.</div>
     {% endif %}
     {% if current_user and current_user.role == 'admin' %}<p class="admin-hint">Eres administrador: <a href="/productos?q={{ product.name|urlencode }}">editar este producto</a></p>{% endif %}
+  </div>
+</section>
+
+<section id="detalles" class="pdp-details">
+  <h2>Detalles del producto</h2>
+  <div class="pdp-details-grid">
+    <div class="pdp-details-main">
+      {% if d.intro %}<div class="pdp-block"><h3>Descripción</h3><p class="pdp-desc">{{ d.intro }}</p></div>{% endif %}
+      {% if d.highlights %}
+      <div class="pdp-block"><h3>Acerca de este artículo</h3>
+        <ul class="pdp-bullets">{% for h in d.highlights %}<li>{% if h.title %}<b>{{ h.title }}:</b> {% endif %}{{ h.text }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+      {% if d.in_box %}
+      <div class="pdp-block"><h3>{{ icon("package") }}Qué incluye</h3>
+        <ul class="pdp-inbox">{% for item in d.in_box %}<li>{{ icon("check") }}{{ item }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+    </div>
+    <div class="pdp-block pdp-spec-box">
+      <h3>Especificaciones</h3>
+      <table class="spec-table"><tbody>
+        {% for key, value in d.specs %}<tr><th>{{ key }}</th><td>{{ value }}</td></tr>{% endfor %}
+        {% if product.category %}<tr><th>Categoría</th><td>{{ product.category }}</td></tr>{% endif %}
+        {% if product.code %}<tr><th>Código (SKU)</th><td>{{ product.code }}</td></tr>{% endif %}
+        <tr><th>Garantía</th><td>{{ d.warranty or 'Consultar con la tienda' }}</td></tr>
+        {% if product.owner %}<tr><th>Vendido por</th><td><a href="/tienda?tienda={{ product.owner.id }}">{{ product.owner.store_label }}</a></td></tr>{% endif %}
+        <tr><th>Disponibles</th><td>{{ product.stock }} uds.</td></tr>
+      </tbody></table>
+    </div>
   </div>
 </section>
 

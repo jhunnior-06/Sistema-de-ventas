@@ -238,6 +238,14 @@ class Product(Base):
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
 
+    # Ficha tipo Amazon/AliExpress (ver app/product_details.py).
+    brand: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    warranty: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    highlights: Mapped[str | None] = mapped_column(Text, nullable=True)  # Un punto clave por línea.
+    specs: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON [[clave, valor], ...].
+    in_box: Mapped[str | None] = mapped_column(Text, nullable=True)  # Un elemento por línea.
+
     owner: Mapped["User | None"] = relationship(lazy="joined")
     sale_items: Mapped[list["SaleItem"]] = relationship(back_populates="product")
     movements: Mapped[list["InventoryMovement"]] = relationship(
@@ -258,6 +266,12 @@ class Product(Base):
     def price(self) -> Decimal:
         """Precio que paga el cliente (oferta si está vigente)."""
         return Decimal(self.offer_price) if self.has_offer else Decimal(self.sale_price)
+
+    @property
+    def details(self):
+        from app.product_details import product_details
+
+        return product_details(self)
 
     @property
     def discount_percent(self) -> int:
