@@ -16,6 +16,18 @@
     {% endif %}
     <button class="btn btn-primary" type="submit">Guardar</button>
   </form>
+  {% if current_user.role == 'admin' %}
+  <div class="card form">
+    <h2>Mis compras</h2>
+    <p class="muted">Tu cuenta también compra en la tienda, como cualquier cliente. Tu tienda está: <b>{{ current_user.store_status_label }}</b>.</p>
+    <div class="btn-row">
+      <a class="btn btn-outline" href="/mis-pedidos">{{ icon("package") }}Mis pedidos</a>
+      <a class="btn btn-outline" href="/favoritos">{{ icon("heart") }}Favoritos</a>
+      <a class="btn btn-outline" href="/mis-direcciones">{{ icon("pin") }}Direcciones</a>
+      <a class="btn btn-outline" href="/tienda">{{ icon("store") }}Ir a comprar</a>
+    </div>
+  </div>
+  {% endif %}
   <form class="card form" method="post" action="/cuenta/clave">
     <h2>Cambiar contraseña</h2>
     <label>Contraseña actual<input name="current_password" type="password" required autocomplete="current-password"></label>

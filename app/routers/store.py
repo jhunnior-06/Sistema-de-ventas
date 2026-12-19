@@ -173,7 +173,8 @@ def product_detail(product_id: int, request: Request, db: Session = Depends(get_
         reviews=reviews, rating=ratings.get(product.id, (0, 0)), sold=sold.get(product.id, 0),
         related=related, ratings=ratings, distribution=distribution, categories=store_categories(db),
         review_photos=review_photos, max_review_photos=MAX_REVIEW_PHOTOS,
-        can_review=bool(current_user and current_user.role == "customer" and not already_reviewed),
+        can_review=bool(current_user and current_user.can_shop and product.owner_id != current_user.id
+                        and not already_reviewed),
     )
 
 
@@ -200,6 +201,8 @@ def add_review(
     product = db.get(Product, product_id)
     if not product:
         raise HTTPException(404, "Producto no encontrado")
+    if product.owner_id == current_user.id:
+        return redirect(f"/producto/{product_id}#resenas", error="No puedes calificar tus propios productos")
     if not 1 <= rating <= 5:
         return redirect(f"/producto/{product_id}#resenas", error="Elige de 1 a 5 estrellas")
     if db.scalar(select(Review).where(Review.product_id == product_id, Review.user_id == current_user.id)):
@@ -329,7 +332,7 @@ def save_cart(request: Request, payload: CartUpdate, db: Session = Depends(get_d
 @router.get("/carrito", response_class=HTMLResponse)
 def cart_page(request: Request, db: Session = Depends(get_db)):
     current_user = session_user(request, db)
-    is_customer = bool(current_user and current_user.role == "customer")
+    is_customer = bool(current_user and current_user.can_shop)
     customer = customer_profile(db, current_user) if is_customer else None
     addresses = list(db.scalars(select(CustomerAddress).where(CustomerAddress.user_id == current_user.id)
                                 .order_by(CustomerAddress.is_default.desc(), CustomerAddress.id))) if is_customer else []
@@ -346,7 +349,7 @@ def favorites_page(request: Request, db: Session = Depends(get_db)):
 @router.post("/api/compras")
 def create_customer_purchase(request: Request, payload: SaleCreate, db: Session = Depends(get_db)):
     current_user = session_user(request, db)
-    if not current_user or current_user.role != "customer":
+    if not current_user or not current_user.can_shop:
         raise HTTPException(401, "Inicia sesión como cliente para comprar.")
     delivery = payload.delivery_method if payload.delivery_method in DELIVERY_METHODS else "recojo"
     saved_address = None
@@ -374,6 +377,8 @@ def create_customer_purchase(request: Request, payload: SaleCreate, db: Session 
         groups = split_by_store(db, payload.items)
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
+    if current_user.id in groups:
+        raise HTTPException(400, "No puedes comprar productos de tu propia tienda. Quítalos del carrito.")
     commission = Decimal(business.get("commission") or "0")
     provider = get_provider()
     sales, results = [], []

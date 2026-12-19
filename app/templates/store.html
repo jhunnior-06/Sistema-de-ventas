@@ -55,6 +55,16 @@
   <div class="shelf-row">{% for p in featured %}{{ product_card(p, ratings, sold) }}{% endfor %}</div>
 </section>
 {% endif %}
+{% if not current_user or current_user.role == 'customer' %}
+<section class="sell-cta">
+  <div class="sell-cta-icon">{{ icon("store") }}</div>
+  <div>
+    <h2>¿Quieres vender? Abre tu tienda gratis</h2>
+    <p>{% if current_user %}Hazlo con tu misma cuenta: sigues comprando y tus pedidos se quedan contigo.{% else %}Carga tus productos y recibe pedidos de todo {{ business.name }}.{% endif %}</p>
+  </div>
+  <a class="btn btn-primary" href="/abrir-tienda">Vende en {{ business.name }}</a>
+</section>
+{% endif %}
 {% endif %}
 
 <section id="catalogo" class="catalog">

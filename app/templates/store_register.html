@@ -4,7 +4,23 @@
 {% block art %}<h2>Vende en<br>{{ business.name }}</h2><p>Abrir tu tienda es gratis. Cargas tus productos, recibes pedidos de todo el catálogo y gestionas tus ventas desde tu propio panel.</p>{% endblock %}
 {% block content %}
 <h1>Abre tu tienda</h1>
+{% if current_user %}
+<p class="muted">Gratis y con tu misma cuenta, <b>{{ current_user.display_name }}</b>: no tienes que registrarte otra vez. Tus pedidos, favoritos y direcciones se quedan contigo y puedes seguir comprando.</p>
+<form class="form" method="post" action="/abrir-tienda">
+  <label>Nombre de la tienda<input name="store_name" required maxlength="120" placeholder="Ej. Moda Quispe"></label>
+  {{ phone_field("WhatsApp de la tienda", "store_whatsapp", (customer.phone or "") if customer else "") }}
+  <ol class="steps-mini">
+    <li>Envías la solicitud y entras a tu panel de vendedor.</li>
+    <li>Cargas tus productos mientras revisamos tu tienda.</li>
+    <li>Al aprobarla, tus productos aparecen en la tienda y empiezas a vender.</li>
+  </ol>
+  {% if business.commission and business.commission != '0' %}<p class="muted">Comisión de la plataforma: {{ business.commission }} % por cada pedido web. No pagas nada hasta que vendes.</p>{% endif %}
+  <button class="btn btn-primary btn-lg btn-block" type="submit">Solicitar mi tienda</button>
+</form>
+<p class="auth-foot"><a href="/tienda">{{ icon("arrow-left") }}Volver a la tienda</a></p>
+{% else %}
 <p class="muted">Gratis. Revisamos tu solicitud y, apenas la aprobemos, tus productos aparecen en la tienda.</p>
+<p class="alert warn">¿Ya compras en {{ business.name }}? <a href="/login?next=/abrir-tienda">Ingresa con tu cuenta</a> y abre tu tienda sin registrarte otra vez.</p>
 <form class="form" method="post" action="/abrir-tienda">
   <label>Nombre de la tienda<input name="store_name" required maxlength="120" placeholder="Ej. Moda Quispe"></label>
   {{ phone_field("WhatsApp de la tienda", "store_whatsapp") }}
@@ -16,4 +32,5 @@
 </form>
 <p class="auth-foot">¿Ya tienes tienda? <a href="/login">Ingresar</a></p>
 <p class="auth-foot"><a href="/tienda">{{ icon("arrow-left") }}Volver a la tienda</a></p>
+{% endif %}
 {% endblock %}
