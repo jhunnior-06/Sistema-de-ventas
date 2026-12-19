@@ -18,3 +18,15 @@ class SaleCreate(BaseModel):
     shipping_address: str | None = Field(default=None, max_length=255)
     contact_phone: str | None = Field(default=None, max_length=30)
     items: list[SaleLine] = Field(min_length=1)
+
+
+class FavoritesUpdate(BaseModel):
+    """Lista completa de favoritos de la cuenta."""
+
+    ids: list[int] = Field(default_factory=list, max_length=200)
+
+
+class CartUpdate(BaseModel):
+    """Carrito completo de la cuenta: id de producto -> cantidad."""
+
+    items: dict[int, int] = Field(default_factory=dict, max_length=200)

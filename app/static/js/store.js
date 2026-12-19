@@ -1,11 +1,74 @@
-// Tienda: carrito y favoritos guardados en el navegador (localStorage).
+// Tienda: carrito y favoritos.
+// Con sesión iniciada se guardan en la cuenta (servidor), así cada cuenta ve solo
+// los suyos aunque compartan el dispositivo. Sin sesión se guardan en el navegador
+// y se pasan a la cuenta al iniciar sesión.
 const VF = (() => {
-  const CART_KEY = "vf_cart";
-  const FAV_KEY = "vf_favs";
+  const GUEST_CART = "vf_guest_cart";
+  const GUEST_FAVS = "vf_guest_favs";
+  // Claves antiguas, compartidas por todas las cuentas del dispositivo: se descartan.
+  ["vf_cart", "vf_favs"].forEach(key => localStorage.removeItem(key));
+
   const read = (key, fallback) => {
     try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
   };
   const write = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+
+  const accountFlag = document.body.dataset.account;
+  let isAccount = accountFlag === "si";
+  const state = {cart: {}, favs: []};
+  let saving = Promise.resolve();
+
+  function loadGuest() {
+    state.cart = read(GUEST_CART, {});
+    state.favs = read(GUEST_FAVS, []);
+  }
+
+  async function api(path, method = "GET", body) {
+    const response = await fetch(path, {
+      method, keepalive: method !== "GET", credentials: "same-origin",
+      headers: body ? {"Content-Type": "application/json"} : {},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (response.status === 401) return null;
+    if (!response.ok) throw new Error("No se pudo guardar");
+    return response.json();
+  }
+
+  function applyServer(data) {
+    state.cart = Object.fromEntries(Object.entries(data.cart).map(([id, qty]) => [id, Number(qty)]));
+    state.favs = data.favorites.map(Number);
+  }
+
+  // Guarda en la cuenta en orden (una petición tras otra) para no pisar cambios.
+  function persist(kind) {
+    if (!isAccount) {
+      write(kind === "cart" ? GUEST_CART : GUEST_FAVS, kind === "cart" ? state.cart : state.favs);
+      return Promise.resolve();
+    }
+    const body = kind === "cart" ? {items: state.cart} : {ids: state.favs};
+    saving = saving.catch(() => {}).then(() => api(`/api/mi-cuenta/${kind === "cart" ? "carrito" : "favoritos"}`, "PUT", body))
+      .catch(() => toast("No pudimos guardar el cambio. Revisa tu conexión.", true));
+    return saving;
+  }
+
+  async function init() {
+    if (accountFlag === "no") { loadGuest(); return; }
+    let data = null;
+    try { data = await api("/api/mi-cuenta/tienda"); } catch { /* sin conexión: queda vacío */ }
+    if (!data) { isAccount = false; loadGuest(); return; }
+    isAccount = true;
+    applyServer(data);
+    // Lo que guardó como visitante en este navegador pasa a su cuenta.
+    const guestCart = read(GUEST_CART, {}), guestFavs = read(GUEST_FAVS, []);
+    const hasGuest = Object.keys(guestCart).length || guestFavs.length;
+    if (hasGuest) {
+      for (const [id, qty] of Object.entries(guestCart)) state.cart[id] = Math.max(state.cart[id] || 0, Number(qty) || 0);
+      state.favs = [...new Set([...state.favs, ...guestFavs.map(Number)])];
+      await Promise.all([persist("cart"), persist("favs")]);
+      localStorage.removeItem(GUEST_CART);
+      localStorage.removeItem(GUEST_FAVS);
+    }
+  }
 
   const currency = value => `S/ ${Number(value).toLocaleString("es-PE", {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
@@ -16,10 +79,10 @@ const VF = (() => {
     ? `<img src="${escapeHtml(p.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
     : `<span class="pimg-ph">${icon(p.icon || "tag")}</span>`;
 
-  const cart = () => read(CART_KEY, {});
-  const setCart = value => { write(CART_KEY, value); updateBadges(); };
-  const favs = () => read(FAV_KEY, []);
-  const setFavs = value => { write(FAV_KEY, value); updateBadges(); paintFavs(); };
+  const cart = () => ({...state.cart});
+  const setCart = value => { state.cart = {...value}; updateBadges(); return persist("cart"); };
+  const favs = () => [...state.favs];
+  const setFavs = value => { state.favs = [...value]; updateBadges(); paintFavs(); return persist("favs"); };
 
   function addToCart(id, qty = 1, stock = Infinity) {
     const items = cart();
@@ -81,8 +144,13 @@ const VF = (() => {
     setTimeout(() => { dot.remove(); target.classList.add("bump"); setTimeout(() => target.classList.remove("bump"), 400); }, 650);
   }
 
-  document.addEventListener("click", event => {
+  document.addEventListener("click", async event => {
     const add = event.target.closest("[data-add-cart]");
+    const buy = event.target.closest("[data-buy-now]");
+    const fav = event.target.closest("[data-fav]");
+    if (fav) event.preventDefault();
+    // Espera a tener el carrito y los favoritos de la cuenta antes de cambiarlos.
+    if (add || buy || fav) await ready;
     if (add) {
       const qtyInput = add.dataset.qtyInput && document.querySelector(add.dataset.qtyInput);
       const qty = Math.max(1, Number(qtyInput?.value) || 1);
@@ -92,17 +160,14 @@ const VF = (() => {
       }
       return;
     }
-    const buy = event.target.closest("[data-buy-now]");
     if (buy) {
       const qty = Math.max(1, Number(document.getElementById("pdp-qty")?.value) || 1);
       const items = cart();
       items[buy.dataset.buyNow] = Math.min(Math.max(items[buy.dataset.buyNow] || 0, qty), Number(buy.dataset.stock) || qty);
-      setCart(items);
-      location.href = "/carrito#checkout";
+      setCart(items).finally(() => { location.href = "/carrito#checkout"; });
       return;
     }
-    const fav = event.target.closest("[data-fav]");
-    if (fav) { event.preventDefault(); toggleFav(Number(fav.dataset.fav)); return; }
+    if (fav) { toggleFav(Number(fav.dataset.fav)); return; }
     const step = event.target.closest("[data-qty]");
     if (step) {
       const picker = step.closest(".qty-picker");
@@ -152,7 +217,7 @@ const VF = (() => {
   // Menú de cuenta accesible en pantallas táctiles.
   document.querySelectorAll(".account-menu > button").forEach(btn => btn.addEventListener("click", () => btn.parentElement.classList.toggle("open")));
 
-  updateBadges();
-  paintFavs();
-  return {cart, setCart, favs, setFavs, currency, escapeHtml, toast, paintFavs, icon, productImage};
+  // Las páginas que leen el carrito o los favoritos esperan a VF.ready.
+  const ready = init().then(() => { updateBadges(); paintFavs(); });
+  return {ready, cart, setCart, favs, setFavs, currency, escapeHtml, toast, paintFavs, icon, productImage};
 })();

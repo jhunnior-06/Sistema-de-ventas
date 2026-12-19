@@ -1,9 +1,9 @@
 """Tienda pública: catálogo, producto, reseñas, carrito, checkout y pedidos del cliente."""
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import STAFF_ROLES
@@ -16,20 +16,24 @@ from app.deps import (
     require_customer,
     session_user,
 )
+from app.images import process_image
 from app.models import (
     CHANNEL_WEB,
     DELIVERY_METHODS,
     SALE_CANCELLED,
     SALE_PENDING,
+    CartItem,
     Customer,
+    Favorite,
     Product,
     Review,
+    ReviewPhoto,
     Sale,
     SaleItem,
     User,
 )
 from app.payments import PROVIDERS, get_provider
-from app.schemas import SaleCreate
+from app.schemas import CartUpdate, FavoritesUpdate, SaleCreate
 from app.services import (
     cancel_sale,
     create_sale,
@@ -136,7 +140,10 @@ def product_detail(product_id: int, request: Request, db: Session = Depends(get_
     if not product or not product.active:
         raise HTTPException(404, "Producto no encontrado")
     reviews = db.scalars(select(Review).where(Review.product_id == product_id)
+                         .options(selectinload(Review.photos))
                          .order_by(Review.created_at.desc())).all()
+    # Galería "Fotos de clientes" (como en los marketplaces), con su reseña.
+    review_photos = [(photo, review) for review in reviews for photo in review.photos]
     ratings, sold = rating_map(db), sold_map(db)
     related_query = select(Product).where(Product.active.is_(True), Product.stock > 0,
                                           Product.id != product_id)
@@ -149,6 +156,7 @@ def product_detail(product_id: int, request: Request, db: Session = Depends(get_
         request, "product_detail.html", current_user=current_user, product=product,
         reviews=reviews, rating=ratings.get(product.id, (0, 0)), sold=sold.get(product.id, 0),
         related=related, ratings=ratings, distribution=distribution, categories=store_categories(db),
+        review_photos=review_photos, max_review_photos=MAX_REVIEW_PHOTOS,
         can_review=bool(current_user and current_user.role == "customer" and not already_reviewed),
     )
 
@@ -164,10 +172,13 @@ def customer_bought(db: Session, user: User, product_id: int) -> bool:
     ))
 
 
+MAX_REVIEW_PHOTOS = 5
+
+
 @router.post("/producto/{product_id}/resena")
 def add_review(
     product_id: int, request: Request, rating: int = Form(...), comment: str | None = Form(None),
-    db: Session = Depends(get_db),
+    photos: list[UploadFile] = File(default=[]), db: Session = Depends(get_db),
 ):
     current_user = require_customer(request, db)
     product = db.get(Product, product_id)
@@ -177,11 +188,29 @@ def add_review(
         return redirect(f"/producto/{product_id}#resenas", error="Elige de 1 a 5 estrellas")
     if db.scalar(select(Review).where(Review.product_id == product_id, Review.user_id == current_user.id)):
         return redirect(f"/producto/{product_id}#resenas", error="Ya calificaste este producto")
+    uploads = [p for p in photos if p.filename]
+    if len(uploads) > MAX_REVIEW_PHOTOS:
+        return redirect(f"/producto/{product_id}#resenas", error=f"Puedes subir hasta {MAX_REVIEW_PHOTOS} fotos")
+    try:
+        images = [process_image(upload.file.read()) for upload in uploads]
+    except ValueError as error:
+        return redirect(f"/producto/{product_id}#resenas", error=str(error))
     db.add(Review(product_id=product_id, user_id=current_user.id, author_name=current_user.display_name,
                   rating=rating, comment=(clean(comment) or "")[:1000] or None,
-                  verified=customer_bought(db, current_user, product_id)))
+                  verified=customer_bought(db, current_user, product_id),
+                  photos=[ReviewPhoto(data=data) for data in images]))
     db.commit()
     return redirect(f"/producto/{product_id}#resenas", ok="¡Gracias por tu opinión!")
+
+
+@router.get("/imagenes/resenas/{photo_id}")
+def review_photo(photo_id: int, db: Session = Depends(get_db)):
+    """Foto de una reseña (pública, como la reseña)."""
+    photo = db.get(ReviewPhoto, photo_id)
+    if not photo:
+        raise HTTPException(404, "Imagen no encontrada")
+    return Response(photo.data, media_type=photo.content_type,
+                    headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @router.post("/resenas/{review_id}/eliminar")
@@ -198,7 +227,7 @@ def delete_review(review_id: int, request: Request, db: Session = Depends(get_db
 
 @router.get("/api/tienda/productos")
 def store_products_api(request: Request, db: Session = Depends(get_db)):
-    """Datos públicos de productos para el carrito y los favoritos (guardados en el navegador)."""
+    """Datos públicos de productos para mostrar el carrito y los favoritos."""
     raw = request.query_params.get("ids", "")
     ids = [int(x) for x in raw.split(",") if x.strip().isdigit()][:100]
     if not ids:
@@ -210,6 +239,70 @@ def store_products_api(request: Request, db: Session = Depends(get_db)):
         "price": float(p.price), "sale_price": float(p.sale_price), "has_offer": p.has_offer,
         "discount_percent": p.discount_percent, "stock": p.stock,
     } for p in products]
+
+
+# Favoritos y carrito de cada cuenta. Se guardan en la base de datos para que
+# otra cuenta en el mismo dispositivo no los vea; los visitantes sin sesión los
+# guardan en su navegador y se pasan a su cuenta al iniciar sesión.
+def account_user(request: Request, db: Session) -> User:
+    user = session_user(request, db)
+    if not user:
+        raise HTTPException(401, "Inicia sesión para guardar tus favoritos y tu carrito.")
+    return user
+
+
+def existing_product_ids(db: Session, ids) -> set[int]:
+    ids = {int(i) for i in ids}
+    if not ids:
+        return set()
+    return set(db.scalars(select(Product.id).where(Product.id.in_(ids), Product.active.is_(True))))
+
+
+def account_store_data(db: Session, user: User) -> dict:
+    favorites = db.scalars(select(Favorite.product_id).where(Favorite.user_id == user.id)
+                           .order_by(Favorite.created_at, Favorite.id)).all()
+    cart = db.execute(select(CartItem.product_id, CartItem.quantity).where(CartItem.user_id == user.id)
+                      .order_by(CartItem.id)).all()
+    return {"favorites": list(favorites), "cart": {str(pid): qty for pid, qty in cart}}
+
+
+@router.get("/api/mi-cuenta/tienda")
+def account_store(request: Request, db: Session = Depends(get_db)):
+    return account_store_data(db, account_user(request, db))
+
+
+@router.put("/api/mi-cuenta/favoritos")
+def save_favorites(request: Request, payload: FavoritesUpdate, db: Session = Depends(get_db)):
+    user = account_user(request, db)
+    valid = existing_product_ids(db, payload.ids)
+    wanted = list(dict.fromkeys(i for i in payload.ids if i in valid))
+    current = {f.product_id: f for f in db.scalars(select(Favorite).where(Favorite.user_id == user.id))}
+    for product_id, favorite in current.items():
+        if product_id not in wanted:
+            db.delete(favorite)
+    for product_id in wanted:
+        if product_id not in current:
+            db.add(Favorite(user_id=user.id, product_id=product_id))
+    db.commit()
+    return account_store_data(db, user)
+
+
+@router.put("/api/mi-cuenta/carrito")
+def save_cart(request: Request, payload: CartUpdate, db: Session = Depends(get_db)):
+    user = account_user(request, db)
+    valid = existing_product_ids(db, payload.items)
+    wanted = {pid: min(qty, 999) for pid, qty in payload.items.items() if pid in valid and qty > 0}
+    current = {c.product_id: c for c in db.scalars(select(CartItem).where(CartItem.user_id == user.id))}
+    for product_id, item in current.items():
+        if product_id in wanted:
+            item.quantity = wanted[product_id]
+        else:
+            db.delete(item)
+    for product_id, quantity in wanted.items():
+        if product_id not in current:
+            db.add(CartItem(user_id=user.id, product_id=product_id, quantity=quantity))
+    db.commit()
+    return account_store_data(db, user)
 
 
 @router.get("/carrito", response_class=HTMLResponse)
@@ -259,6 +352,9 @@ def create_customer_purchase(request: Request, payload: SaleCreate, db: Session 
     sale.payment_provider = provider.name
     sale.payment_status = result.status
     sale.payment_reference = result.reference
+    # Lo comprado sale del carrito guardado en la cuenta.
+    bought = [line.product_id for line in payload.items]
+    db.execute(delete(CartItem).where(CartItem.user_id == current_user.id, CartItem.product_id.in_(bought)))
     db.commit()
     return {
         "message": "Pedido recibido correctamente.", "id": sale.id,

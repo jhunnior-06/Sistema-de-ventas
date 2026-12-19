@@ -49,7 +49,7 @@
     <div class="pdp-actions">
       <button class="btn btn-primary btn-lg" type="button" data-buy-now="{{ product.id }}" data-stock="{{ product.stock }}">Comprar ahora</button>
       <button class="btn btn-outline btn-lg" type="button" data-add-cart="{{ product.id }}" data-stock="{{ product.stock }}" data-qty-input="#pdp-qty">{{ icon("cart") }}Agregar al carrito</button>
-      <button class="btn btn-icon fav-btn static" type="button" data-fav="{{ product.id }}" aria-label="Favorito">{{ icon("heart") }}</button>
+      <button class="btn btn-icon fav-btn static" type="button" data-fav="{{ product.id }}" aria-label="Guardar en favoritos" title="Guardar en favoritos">{{ icon("heart") }}</button>
     </div>
     {% else %}
     <div class="alert error">Este producto está agotado por ahora.</div>
@@ -73,12 +73,22 @@
       <div class="dist-row"><span>{{ star }} ★</span><div class="bar"><i style="width: {{ (count / reviews|length * 100) if reviews else 0 }}%"></i></div><small>{{ count }}</small></div>
       {% endfor %}
       {% if can_review %}
-      <form class="review-form" method="post" action="/producto/{{ product.id }}/resena">
+      <form class="review-form" method="post" action="/producto/{{ product.id }}/resena" enctype="multipart/form-data" data-review-form>
         <h3>Califica este producto</h3>
+        <p class="muted review-hint">Elige de 1 a 5 estrellas. Tu calificación es aparte de tus favoritos: guardar con el corazón no califica el producto.</p>
+        {# Sin estrellas marcadas de inicio: la calificación la elige el cliente. #}
         <div class="star-input" role="radiogroup" aria-label="Calificación">
-          {% for n in range(5, 0, -1) %}<input type="radio" id="star{{ n }}" name="rating" value="{{ n }}" {% if n == 5 %}checked{% endif %}><label for="star{{ n }}" title="{{ n }} estrellas">★</label>{% endfor %}
+          {% for n in range(5, 0, -1) %}<input type="radio" id="star{{ n }}" name="rating" value="{{ n }}" required><label for="star{{ n }}" title="{{ n }} {{ 'estrella' if n == 1 else 'estrellas' }}">★</label>{% endfor %}
         </div>
         <textarea name="comment" rows="3" maxlength="1000" placeholder="Cuéntanos qué te pareció (opcional)"></textarea>
+        <div class="review-photos-field" data-max="{{ max_review_photos }}">
+          <div class="review-thumbs" data-review-thumbs></div>
+          <label class="review-add-photo">
+            <input type="file" name="photos" accept="image/*,.heic,.heif" multiple data-review-photos>
+            {{ icon("camera") }}<span>Agregar fotos</span><small>Hasta {{ max_review_photos }}</small>
+          </label>
+          <small class="muted" data-review-photo-status aria-live="polite"></small>
+        </div>
         <button class="btn btn-primary" type="submit">Publicar opinión</button>
       </form>
       {% elif not current_user %}
@@ -86,10 +96,25 @@
       {% endif %}
     </aside>
     <div class="reviews-list">
+      {% if review_photos %}
+      <div class="review-gallery">
+        <h3>Fotos de clientes <small class="muted">({{ review_photos|length }})</small></h3>
+        <div class="review-gallery-row">
+          {% for photo, r in review_photos %}<button type="button" class="review-photo" data-review-photo="/imagenes/resenas/{{ photo.id }}" data-caption="{{ r.author_name }} · {{ r.rating }} ★"><img src="/imagenes/resenas/{{ photo.id }}" alt="Foto de {{ r.author_name }}" loading="lazy"></button>{% endfor %}
+        </div>
+      </div>
+      {% endif %}
+      {% if reviews %}
+      <div class="review-filters" role="group" aria-label="Filtrar opiniones">
+        <button type="button" class="chip active" data-review-filter="all">Todas ({{ reviews|length }})</button>
+        <button type="button" class="chip" data-review-filter="photos">Con fotos ({{ reviews|selectattr('photos')|list|length }})</button>
+      </div>
+      {% endif %}
       {% for r in reviews %}
-      <article class="review">
+      <article class="review"{% if r.photos %} data-has-photos{% endif %}>
         <header><span class="avatar">{{ r.author_name[:1]|upper }}</span><div><b>{{ r.author_name }}</b>{% if r.verified %}<small class="verified">{{ icon("check") }}Compra verificada</small>{% endif %}<br>{{ stars(r.rating) }} <small class="muted">{{ r.created_at|localdt('%d/%m/%Y') }}</small></div></header>
         {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
+        {% if r.photos %}<div class="review-photos">{% for photo in r.photos %}<button type="button" class="review-photo" data-review-photo="/imagenes/resenas/{{ photo.id }}" data-caption="{{ r.author_name }} · {{ r.rating }} ★"><img src="/imagenes/resenas/{{ photo.id }}" alt="Foto de {{ r.author_name }}" loading="lazy"></button>{% endfor %}</div>{% endif %}
         {% if current_user and current_user.role == 'admin' %}<form method="post" action="/resenas/{{ r.id }}/eliminar" onsubmit="return confirm('¿Eliminar esta reseña?')"><button class="link danger" type="submit">Eliminar reseña</button></form>{% endif %}
       </article>
       {% else %}
@@ -97,6 +122,10 @@
       {% endfor %}
     </div>
   </div>
+  <dialog class="photo-viewer" data-photo-viewer aria-label="Foto de la opinión">
+    <button type="button" class="photo-viewer-close" data-close aria-label="Cerrar">×</button>
+    <img alt=""><p></p>
+  </dialog>
 </section>
 
 {% if related %}
@@ -106,3 +135,4 @@
 </section>
 {% endif %}
 {% endblock %}
+{% block scripts %}<script src="/static/js/reviews.js" defer></script>{% endblock %}

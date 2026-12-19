@@ -10,6 +10,7 @@
   const pimg = VF.productImage;
 
   async function load() {
+    await VF.ready;
     const ids = Object.keys(VF.cart());
     if (!ids.length) return render();
     const response = await fetch(`/api/tienda/productos?ids=${ids.join(",")}`);
@@ -106,7 +107,7 @@
         });
         const data = await response.json();
         if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "No se pudo registrar el pedido.");
-        VF.setCart({});
+        await VF.setCart({});
         location.href = data.redirect_url;
       } catch (error) {
         showMessage(error.message);

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/css/app.css">
   <link rel="stylesheet" href="/static/css/store.css">
 </head>
-<body class="store">
+<body class="store"{% if current_user is defined %} data-account="{{ 'si' if current_user else 'no' }}"{% endif %}>
   <div class="topbar">
     <span>{{ icon("truck") }}Envío a domicilio o recojo en tienda</span>
     <span>{{ icon("lock") }}Compra segura</span>
