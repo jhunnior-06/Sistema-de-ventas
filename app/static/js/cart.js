@@ -28,25 +28,28 @@
     render();
   }
 
-  function render() {
-    const items = VF.cart();
-    const ids = Object.keys(items);
-    empty.hidden = ids.length > 0;
-    list.hidden = !ids.length;
-    if (form) form.hidden = !ids.length;
-    let count = 0, subtotal = 0, regular = 0;
-    list.innerHTML = ids.map(id => {
-      const p = products[id];
-      if (!p) return "";
-      const qty = items[id];
-      count += qty; subtotal += p.price * qty; regular += p.sale_price * qty;
-      return `<article class="cart-item">
-        <a href="/producto/${p.id}" class="pimg pimg-${p.id % 6} cart-thumb">${pimg(p)}</a>
+  // Productos que el cliente desmarcó (siguen en el carrito, pero no se compran ahora).
+  const OFF_KEY = "vf_cart_off";
+  const offIds = () => new Set(JSON.parse(localStorage.getItem(OFF_KEY) || "[]").map(String));
+  const saveOff = set => localStorage.setItem(OFF_KEY, JSON.stringify([...set]));
+  const selectedItems = () => {
+    const off = offIds();
+    return Object.fromEntries(Object.entries(VF.cart()).filter(([id]) => !off.has(String(id)) && products[id]));
+  };
+
+  function itemHtml(p, qty, checked) {
+    const esc = VF.escapeHtml;
+    const saving = (p.sale_price - p.price) * qty;
+    return `<article class="cart-item${checked ? "" : " is-off"}">
+        <input class="cart-check" type="checkbox" data-select="${p.id}" ${checked ? "checked" : ""} aria-label="Comprar ${esc(p.name)}">
+        <a href="/producto/${p.id}" class="pimg pimg-${p.id % 6} cart-thumb" title="Ver producto">${pimg(p)}</a>
         <div class="cart-item-info">
-          <a href="/producto/${p.id}" class="cart-item-name">${VF.escapeHtml(p.name)}</a>
-          ${p.category ? `<small class="muted">${VF.escapeHtml(p.category)}</small>` : ""}
+          <a href="/producto/${p.id}" class="cart-item-name">${esc(p.name)}</a>
+          <small class="muted">${[p.category, p.code ? `Cód. ${p.code}` : ""].filter(Boolean).map(esc).join(" · ")}</small>
+          ${p.description ? `<small class="cart-item-desc">${esc(p.description)}</small>` : ""}
           <div class="cart-item-price"><b>${VF.currency(p.price)}</b>${p.has_offer ? ` <s>${VF.currency(p.sale_price)}</s> <span class="tag tag-hot inline">-${p.discount_percent}%</span>` : ""}</div>
-          ${p.stock <= 5 ? `<small class="stock-warn">Quedan ${p.stock}</small>` : ""}
+          ${saving > 0.001 ? `<small class="save-note">Ahorras ${VF.currency(saving)}</small>` : ""}
+          ${p.stock <= 5 ? `<small class="stock-warn">Quedan ${p.stock}</small>` : `<small class="muted">Disponible: ${p.stock} uds.</small>`}
         </div>
         <div class="qty-picker small" data-id="${p.id}">
           <button type="button" data-step="-1" aria-label="Menos">−</button><span>${qty}</span><button type="button" data-step="1" aria-label="Más" ${qty >= p.stock ? "disabled" : ""}>+</button>
@@ -54,7 +57,48 @@
         <b class="cart-line">${VF.currency(p.price * qty)}</b>
         <button class="link danger" type="button" data-remove="${p.id}" aria-label="Quitar" title="Quitar">${VF.icon("trash")}</button>
       </article>`;
-    }).join("");
+  }
+
+  function render() {
+    const items = VF.cart();
+    const ids = Object.keys(items).filter(id => products[id]);
+    const off = offIds();
+    empty.hidden = Object.keys(items).length > 0;
+    list.hidden = !Object.keys(items).length;
+    if (form) form.hidden = !Object.keys(items).length;
+    let count = 0, subtotal = 0, regular = 0;
+    // Como en los marketplaces: agrupado por tienda, cada una envía su parte.
+    const groups = new Map();
+    for (const id of ids) {
+      const key = String(products[id].store_id ?? "0");
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(id);
+    }
+    const allChecked = ids.length && ids.every(id => !off.has(id));
+    let html = ids.length ? `<label class="cart-select-all"><input class="cart-check" type="checkbox" data-select-all ${allChecked ? "checked" : ""}> Seleccionar todo (${ids.length})</label>` : "";
+    for (const [storeId, storeIds] of groups) {
+      const first = products[storeIds[0]];
+      let storeTotal = 0;
+      const rows = storeIds.map(id => {
+        const p = products[id], qty = items[id], checked = !off.has(id);
+        if (checked) { count += qty; subtotal += p.price * qty; regular += p.sale_price * qty; storeTotal += p.price * qty; }
+        return itemHtml(p, qty, checked);
+      }).join("");
+      const storeChecked = storeIds.every(id => !off.has(id));
+      html += `<section class="cart-store">
+        <header class="cart-store-head">
+          <input class="cart-check" type="checkbox" data-select-store="${storeId}" ${storeChecked ? "checked" : ""} aria-label="Seleccionar productos de la tienda">
+          <a href="/tienda?tienda=${storeId}">${VF.icon("store")}<b>${VF.escapeHtml(first.store_name || "Tienda")}</b></a>
+          <small class="muted">${VF.icon("truck")}Envío: lo coordina esta tienda</small>
+        </header>
+        ${rows}
+        <footer class="cart-store-foot"><span class="muted">Subtotal de la tienda</span><b>${VF.currency(storeTotal)}</b></footer>
+      </section>`;
+    }
+    list.innerHTML = html;
+    if (groups.size > 1) {
+      list.insertAdjacentHTML("beforeend", `<p class="muted cart-split-note">${VF.icon("package")}Tu compra se dividirá en ${groups.size} pedidos, uno por tienda.</p>`);
+    }
     document.getElementById("sum-count").textContent = count;
     document.getElementById("sum-subtotal").textContent = VF.currency(regular);
     document.getElementById("sum-total").textContent = VF.currency(subtotal);
@@ -62,6 +106,21 @@
     document.getElementById("sum-save-row").hidden = saving <= 0.001;
     document.getElementById("sum-save").textContent = `− ${VF.currency(saving)}`;
   }
+
+  list.addEventListener("change", event => {
+    const off = offIds();
+    const one = event.target.closest("[data-select]");
+    const store = event.target.closest("[data-select-store]");
+    const all = event.target.closest("[data-select-all]");
+    let ids = [];
+    if (one) ids = [one.dataset.select];
+    else if (store) ids = Object.keys(products).filter(id => String(products[id].store_id ?? "0") === store.dataset.selectStore);
+    else if (all) ids = Object.keys(products);
+    else return;
+    ids.forEach(id => event.target.checked ? off.delete(String(id)) : off.add(String(id)));
+    saveOff(off);
+    render();
+  });
 
   list.addEventListener("click", event => {
     const items = VF.cart();
@@ -79,18 +138,20 @@
   if (form) {
     const address = form.querySelector("[data-address]");
     const syncDelivery = () => {
-      const delivery = form.delivery_method.value === "delivery";
-      address.hidden = !delivery;
-      address.querySelector("input").required = delivery;
+      address.hidden = form.delivery_method.value !== "delivery";
     };
     form.addEventListener("change", syncDelivery);
     syncDelivery();
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      const items = VF.cart();
-      if (!Object.keys(items).length) return showMessage("Tu carrito está vacío.");
+      const items = selectedItems();
+      if (!Object.keys(items).length) return showMessage("Selecciona al menos un producto para comprar.");
       if (!form.reportValidity()) return;
+      const chosen = form.querySelector("[name=address_id]:checked");
+      if (form.delivery_method.value === "delivery" && !chosen) {
+        return showMessage("Agrega una dirección de entrega detallada para recibir tu pedido.");
+      }
       button.disabled = true;
       button.textContent = "Procesando…";
       try {
@@ -99,7 +160,7 @@
           headers: {"Content-Type": "application/json"},
           body: JSON.stringify({
             delivery_method: form.delivery_method.value,
-            shipping_address: form.shipping_address.value.trim() || null,
+            address_id: chosen ? Number(chosen.value) : null,
             contact_phone: form.contact_phone.value.trim() || null,
             contact_email: form.contact_email.value.trim() || null,
             notes: form.notes.value.trim() || null,
@@ -108,7 +169,10 @@
         });
         const data = await response.json();
         if (!response.ok) throw new Error(typeof data.detail === "string" ? data.detail : "No se pudo registrar el pedido.");
-        await VF.setCart({});
+        // Solo salen del carrito los productos comprados; los desmarcados se quedan.
+        const remaining = VF.cart();
+        Object.keys(items).forEach(id => delete remaining[id]);
+        await VF.setCart(remaining);
         location.href = data.redirect_url;
       } catch (error) {
         showMessage(error.message);

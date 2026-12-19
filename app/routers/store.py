@@ -28,6 +28,7 @@ from app.models import (
     SALE_PENDING,
     CartItem,
     Customer,
+    CustomerAddress,
     Favorite,
     Product,
     Review,
@@ -254,7 +255,9 @@ def store_products_api(request: Request, db: Session = Depends(get_db)):
         "id": p.id, "name": p.name, "category": p.category, "image_url": p.image_url,
         "icon": category_icon(p.category),
         "price": float(p.price), "sale_price": float(p.sale_price), "has_offer": p.has_offer,
-        "discount_percent": p.discount_percent, "stock": p.stock,
+        "discount_percent": p.discount_percent, "stock": p.stock, "code": p.code,
+        "description": (p.description or "")[:120],
+        "store_id": p.owner_id, "store_name": p.owner.store_label if p.owner else None,
     } for p in products]
 
 
@@ -325,9 +328,12 @@ def save_cart(request: Request, payload: CartUpdate, db: Session = Depends(get_d
 @router.get("/carrito", response_class=HTMLResponse)
 def cart_page(request: Request, db: Session = Depends(get_db)):
     current_user = session_user(request, db)
-    customer = customer_profile(db, current_user) if current_user and current_user.role == "customer" else None
+    is_customer = bool(current_user and current_user.role == "customer")
+    customer = customer_profile(db, current_user) if is_customer else None
+    addresses = list(db.scalars(select(CustomerAddress).where(CustomerAddress.user_id == current_user.id)
+                                .order_by(CustomerAddress.is_default.desc(), CustomerAddress.id))) if is_customer else []
     return render(request, "cart.html", current_user=current_user, customer=customer,
-                  categories=store_categories(db))
+                  addresses=addresses, categories=store_categories(db))
 
 
 @router.get("/favoritos", response_class=HTMLResponse)
@@ -342,10 +348,15 @@ def create_customer_purchase(request: Request, payload: SaleCreate, db: Session 
     if not current_user or current_user.role != "customer":
         raise HTTPException(401, "Inicia sesión como cliente para comprar.")
     delivery = payload.delivery_method if payload.delivery_method in DELIVERY_METHODS else "recojo"
-    address = clean(payload.shipping_address)
     phone = clean(payload.contact_phone)
-    if delivery == "delivery" and not address:
-        raise HTTPException(400, "Ingresa la dirección de entrega.")
+    saved_address = None
+    if delivery == "delivery":
+        # Como en los marketplaces: el envío va a una dirección detallada guardada.
+        saved_address = db.scalar(select(CustomerAddress).where(
+            CustomerAddress.id == (payload.address_id or 0), CustomerAddress.user_id == current_user.id))
+        if not saved_address:
+            raise HTTPException(400, "Elige o agrega una dirección de entrega detallada.")
+    address = saved_address.full_text if saved_address else None
     email = (clean(payload.contact_email) or "").lower()
     if not phone or len(re.sub(r"\D", "", phone)) < MIN_PHONE_DIGITS:
         raise HTTPException(400, "Ingresa tu número de celular para que el vendedor te contacte.")
@@ -378,6 +389,9 @@ def create_customer_purchase(request: Request, payload: SaleCreate, db: Session 
         except ValueError as error:
             db.rollback()
             raise HTTPException(status_code=400, detail=str(error)) from error
+        if saved_address:
+            sale.recipient_name = saved_address.recipient_name
+            sale.shipping_lat, sale.shipping_lng = saved_address.lat, saved_address.lng
         result = provider.start_payment(db, sale)
         sale.payment_provider = provider.name
         sale.payment_status = result.status

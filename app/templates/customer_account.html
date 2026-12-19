@@ -8,7 +8,7 @@
     <label>Nombre completo<input name="display_name" value="{{ current_user.display_name }}" required maxlength="160"></label>
     <div class="grid-2"><label>DNI / RUC<input name="document" value="{{ customer.document or '' }}" maxlength="20"></label><label>Teléfono<input name="phone" value="{{ customer.phone or '' }}" maxlength="30"></label></div>
     <label>Correo<input name="email" type="email" value="{{ customer.email or '' }}" maxlength="160"></label>
-    <label>Dirección<input name="address" value="{{ customer.address or '' }}" maxlength="255"></label>
+    <a class="btn btn-outline" href="/mis-direcciones">{{ icon("pin") }}Mis direcciones de entrega</a>
     <button class="btn btn-primary" type="submit">Guardar datos</button>
   </form>
   <form class="card form" method="post" action="/cuenta/clave">

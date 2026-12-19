@@ -152,6 +152,44 @@ class User(Base):
         return self.last_login_at or self.created_at
 
 
+# Departamentos del Perú para la dirección de entrega.
+PERU_DEPARTMENTS = (
+    "Amazonas", "Áncash", "Apurímac", "Arequipa", "Ayacucho", "Cajamarca", "Callao", "Cusco",
+    "Huancavelica", "Huánuco", "Ica", "Junín", "La Libertad", "Lambayeque", "Lima", "Loreto",
+    "Madre de Dios", "Moquegua", "Pasco", "Piura", "Puno", "San Martín", "Tacna", "Tumbes", "Ucayali",
+)
+
+
+class CustomerAddress(Base):
+    """Dirección de entrega detallada (como en los marketplaces). Un cliente puede
+    tener varias y elige una al comprar; el punto del mapa guía al motorizado."""
+
+    __tablename__ = "customer_addresses"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    label: Mapped[str] = mapped_column(String(40), default="Casa")
+    recipient_name: Mapped[str] = mapped_column(String(160))
+    recipient_phone: Mapped[str] = mapped_column(String(30))
+    department: Mapped[str] = mapped_column(String(40))
+    province: Mapped[str] = mapped_column(String(80))
+    district: Mapped[str] = mapped_column(String(80))
+    street: Mapped[str] = mapped_column(String(200))
+    apartment: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    reference: Mapped[str] = mapped_column(String(255))
+    lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    lng: Mapped[float | None] = mapped_column(Float, nullable=True)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    @property
+    def full_text(self) -> str:
+        """Dirección completa en una línea (se copia al pedido)."""
+        parts = [self.street, self.apartment, self.district, self.province, self.department]
+        text_value = ", ".join(p for p in parts if p)
+        return f"{text_value}. Ref.: {self.reference}" if self.reference else text_value
+
+
 class Customer(Base):
     __tablename__ = "customers"
 
@@ -267,6 +305,10 @@ class Sale(Base):
     shipping_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
     contact_phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
     contact_email: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    # Quién recibe y punto en el mapa de la dirección elegida (para el motorizado).
+    recipient_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    shipping_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    shipping_lng: Mapped[float | None] = mapped_column(Float, nullable=True)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Preparado para pasarelas de pago (Culqi, Mercado Pago, Stripe, etc.).
     payment_status: Mapped[str] = mapped_column(String(20), default=PAYMENT_PAID)

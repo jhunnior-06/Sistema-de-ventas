@@ -14,6 +14,7 @@ from app.database import SessionLocal, init_db
 from app.deps import Redirect
 from app.models import STORE_APPROVED, Customer, Product, Sale, User
 from app.routers import (
+    addresses,
     auth,
     courier,
     customers,
@@ -112,7 +113,7 @@ app = FastAPI(title="Sistema de Ventas", version="2.0.0", lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY, same_site="lax", https_only=IS_VERCEL)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
-for module in (auth, courier, dashboard, products, customers, users, sales, reports, store, stores, settings):
+for module in (addresses, auth, courier, dashboard, products, customers, users, sales, reports, store, stores, settings):
     app.include_router(module.router)
 
 

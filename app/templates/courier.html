@@ -14,10 +14,13 @@
     <h1>Pedido {{ sale.invoice_number }}</h1>
     <dl class="dl">
       <dt>Cliente</dt><dd>{{ sale.customer_name or '—' }}</dd>
-      {% if sale.shipping_address %}<dt>Dirección</dt><dd>{{ sale.shipping_address }} · <a href="https://www.google.com/maps/search/?api=1&query={{ sale.shipping_address|urlencode }}" target="_blank" rel="noopener">Ver en Google Maps</a></dd>{% endif %}
+      {% if sale.recipient_name %}<dt>Recibe</dt><dd>{{ sale.recipient_name }}</dd>{% endif %}
+      {% if sale.shipping_address %}<dt>Dirección</dt><dd>{{ sale.shipping_address }}</dd>{% endif %}
       {% if sale.contact_phone %}<dt>Celular</dt><dd><a href="tel:{{ sale.contact_phone|replace(' ', '') }}">{{ sale.contact_phone }}</a></dd>{% endif %}
       <dt>Total</dt><dd>{{ sale.total|currency }}</dd>
     </dl>
+    {% set destination = (sale.shipping_lat ~ ',' ~ sale.shipping_lng) if sale.shipping_lat is not none else sale.shipping_address %}
+    {% if destination %}<a class="btn btn-outline btn-block" href="https://www.google.com/maps/dir/?api=1&destination={{ destination|urlencode }}&travelmode=driving" target="_blank" rel="noopener">{{ icon("pin") }}Cómo llegar (Google Maps)</a>{% endif %}
     {% if sale.status == 'enviada' %}
     <button id="share-btn" class="btn btn-primary btn-lg btn-block" type="button" data-url="/api/reparto/{{ token }}/ubicacion">{{ icon("truck") }}Compartir mi ubicación</button>
     <p id="share-msg" class="muted" role="status">El cliente verá tu ubicación en Google Maps mientras esta página esté abierta.</p>

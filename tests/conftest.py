@@ -39,3 +39,22 @@ def create_product(client, **overrides):
     response = client.post("/productos", data=data, follow_redirects=False)
     assert response.status_code == 303, response.text
     assert "error" not in response.headers["location"], response.headers["location"]
+
+
+ADDRESS = {"recipient_name": "Ana Torres", "recipient_phone": "999111222", "department": "Lima",
+           "province": "Lima", "district": "Miraflores", "street": "Av. Larco 345",
+           "apartment": "Dpto. 502", "reference": "Frente al parque Kennedy", "label": "Casa"}
+
+
+def add_address(client, **overrides) -> int:
+    """Guarda una dirección detallada para la cuenta del cliente y devuelve su id."""
+    from sqlalchemy import select
+
+    from app.database import SessionLocal
+    from app.models import CustomerAddress
+
+    data = {**ADDRESS, **overrides}
+    response = client.post("/mis-direcciones", data=data, follow_redirects=False)
+    assert "error" not in response.headers["location"], response.headers["location"]
+    with SessionLocal() as db:
+        return db.scalar(select(CustomerAddress.id).order_by(CustomerAddress.id.desc()))
