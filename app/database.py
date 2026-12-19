@@ -54,6 +54,13 @@ NEW_COLUMNS: dict[str, dict[str, str]] = {
     "users": {
         "last_login_at": "TIMESTAMP",
         "disabled_reason": "VARCHAR(20)",
+        "is_owner": "BOOLEAN NOT NULL DEFAULT FALSE",
+        "store_name": "VARCHAR(120)",
+        "store_status": "VARCHAR(20)",
+        "store_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
+    },
+    "customers": {
+        "store_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
     },
     "sales": {
         "status": "VARCHAR(20) NOT NULL DEFAULT 'completada'",
@@ -69,6 +76,8 @@ NEW_COLUMNS: dict[str, dict[str, str]] = {
         "payment_status": "VARCHAR(20) NOT NULL DEFAULT 'pagado'",
         "payment_provider": "VARCHAR(30)",
         "payment_reference": "VARCHAR(120)",
+        "commission": "NUMERIC(12, 2) NOT NULL DEFAULT 0",
+        "store_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
     },
     "products": {
         "image_url": "VARCHAR(500)",

@@ -12,7 +12,7 @@ from app.business import business
 from app.config import IS_VERCEL, SECRET_KEY
 from app.database import SessionLocal, init_db
 from app.deps import Redirect
-from app.models import Product, User
+from app.models import STORE_APPROVED, Customer, Product, Sale, User
 from app.routers import (
     auth,
     customers,
@@ -22,6 +22,7 @@ from app.routers import (
     sales,
     settings,
     store,
+    stores,
     users,
 )
 from app.security import get_admin_reset_password, get_initial_admin, hash_password
@@ -40,16 +41,32 @@ def create_initial_admin() -> None:
             db.commit()
 
 
-def assign_orphan_products() -> None:
-    """Los productos sin dueño (creados antes de separar tiendas) pasan al admin principal."""
+def setup_marketplace() -> None:
+    """Prepara el modo marketplace (cada admin es una tienda) sin perder datos anteriores.
+
+    El admin inicial es el dueño de la plataforma. Lo que se creó antes de separar
+    tiendas (productos, ventas, clientes de caja y vendedores) pasa a su tienda, y
+    los admins que ya existían quedan aprobados.
+    """
     username, _, _ = get_initial_admin()
     with SessionLocal() as db:
-        owner = db.scalar(select(User).where(User.username == username, User.role == "admin"))
+        owner = db.scalar(select(User).where(User.is_owner.is_(True), User.role == "admin"))
+        if owner is None:
+            owner = db.scalar(select(User).where(User.username == username, User.role == "admin"))
         if owner is None:
             owner = db.scalar(select(User).where(User.role == "admin").order_by(User.id))
         if owner is None:
             return
+        owner.is_owner = True
+        owner.store_status = STORE_APPROVED
+        db.execute(update(User).where(User.role == "admin", User.store_status.is_(None))
+                   .values(store_status=STORE_APPROVED))
+        db.execute(update(User).where(User.role == "user", User.store_id.is_(None))
+                   .values(store_id=owner.id))
         db.execute(update(Product).where(Product.owner_id.is_(None)).values(owner_id=owner.id))
+        db.execute(update(Sale).where(Sale.store_id.is_(None)).values(store_id=owner.id))
+        db.execute(update(Customer).where(Customer.store_id.is_(None), Customer.user_id.is_(None))
+                   .values(store_id=owner.id))
         db.commit()
 
 
@@ -85,7 +102,7 @@ async def lifespan(_: FastAPI):
     init_db()
     create_initial_admin()
     reset_admin_password()
-    assign_orphan_products()
+    setup_marketplace()
     business.invalidate()
     yield
 
@@ -94,7 +111,7 @@ app = FastAPI(title="Sistema de Ventas", version="2.0.0", lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY, same_site="lax", https_only=IS_VERCEL)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
-for module in (auth, dashboard, products, customers, users, sales, reports, store, settings):
+for module in (auth, dashboard, products, customers, users, sales, reports, store, stores, settings):
     app.include_router(module.router)
 
 

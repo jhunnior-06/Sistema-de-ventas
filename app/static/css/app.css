@@ -108,6 +108,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--primary); }
 .alert { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; margin: 0 0 16px; font-weight: 600; animation: slideDown .35s ease; }
 .alert.success { background: #e4f8ee; color: #0b7a4b; border: 1px solid #b9ecd3; }
 .alert.error { background: #ffecee; color: #c1272d; border: 1px solid #ffc9cd; }
+.alert.warn { background: #fff7e0; color: #8a5a00; border: 1px solid #ffe2a1; display: block; font-weight: 500; }
 @keyframes slideDown { from { opacity: 0; transform: translateY(-6px); } }
 .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: #f0eff6; color: #5a5873; white-space: nowrap; }
 .status-pendiente { background: #fff4de; color: #b26a00; }

@@ -37,7 +37,7 @@ def reports_page(request: Request, db: Session = Depends(get_db)):
         start, end = end, start
     if (end - start).days > 366:
         start = end - timedelta(days=366)
-    report = build_report(db, start, end)
+    report = build_report(db, start, end, current_user.id)
     day_max = max((d["total"] for d in report["by_day"]), default=Decimal("0")) or Decimal("1")
     return render(request, "reports.html", current_user=current_user, report=report,
                   start=start, end=end, day_max=day_max)
@@ -45,11 +45,11 @@ def reports_page(request: Request, db: Session = Depends(get_db)):
 
 @router.get("/reportes/ventas.csv")
 def reports_csv(request: Request, db: Session = Depends(get_db)):
-    require_admin(request, db)
+    current_user = require_admin(request, db)
     today = local_today()
     start = parse_date(request.query_params.get("desde"), today.replace(day=1))
     end = parse_date(request.query_params.get("hasta"), today)
-    sales = sales_in_range(db, start, end, include_cancelled=True)
+    sales = sales_in_range(db, start, end, include_cancelled=True, store_id=current_user.id)
     buffer = io.StringIO()
     buffer.write("﻿")  # Excel reconoce las tildes.
     writer = csv.writer(buffer)

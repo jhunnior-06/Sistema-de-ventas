@@ -4,7 +4,7 @@
 {% block actions %}<button class="btn btn-primary" type="button" data-open="#new-user">+ Nueva cuenta</button>{% endblock %}
 {% block content %}
 <section class="roles-info">
-  <div><span class="badge status-confirmada">Administrador</span> Todo: productos, precios, inventario, reportes y usuarios.</div>
+  <div><span class="badge status-confirmada">Administrador</span> Una tienda: sus productos, precios, inventario, ventas, reportes y vendedores.</div>
   <div><span class="badge status-enviada">Vendedor</span> Caja, pedidos web, ventas y clientes.</div>
   <div><span class="badge status-completada">Cliente</span> Compra en la tienda y sigue sus pedidos.</div>
 </section>
@@ -59,7 +59,7 @@
 <dialog id="new-user" class="modal"><form class="form" method="post" action="/usuarios">
   <div class="modal-head"><h2>Nueva cuenta</h2><button type="button" class="x" data-close aria-label="Cerrar">{{ icon("x") }}</button></div>
   <label>Nombre completo *<input name="display_name" required maxlength="160"></label>
-  <div class="grid-2"><label>Usuario *<input name="username" required minlength="3" maxlength="60" pattern="[A-Za-z0-9._]+"></label><label>Rol<select name="role"><option value="user">Vendedor</option><option value="admin">Administrador</option><option value="customer">Cliente</option></select></label></div>
+  <div class="grid-2"><label>Usuario *<input name="username" required minlength="3" maxlength="60" pattern="[A-Za-z0-9._]+"></label><label>Rol<select name="role"><option value="user">Vendedor</option>{% if current_user.is_owner %}<option value="admin">Administrador (tienda)</option><option value="customer">Cliente</option>{% endif %}</select></label></div>
   <label>Contraseña *<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
   <div class="modal-foot"><button type="button" class="btn btn-ghost" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Crear cuenta</button></div>
 </form></dialog>

@@ -16,6 +16,7 @@ from app.deps import (
 from app.models import (
     DISABLED_BY_ADMIN,
     DISABLED_INACTIVITY,
+    STORE_APPROVED,
     CartItem,
     Customer,
     Favorite,
@@ -68,12 +69,26 @@ def has_history(db: Session, user: User) -> bool:
     return bool(sold or moved)
 
 
+def users_in_scope(query, current_user: User):
+    """El dueño de la plataforma ve todas las cuentas; cada tienda, solo sus vendedores."""
+    if current_user.is_owner:
+        return query
+    return query.where(User.role == "user", User.store_id == current_user.id)
+
+
+def managed_user(db: Session, user_id: int, current_user: User) -> User:
+    user = db.scalar(users_in_scope(select(User).where(User.id == user_id), current_user))
+    if not user:
+        raise HTTPException(404, "Usuario no encontrado")
+    return user
+
+
 @router.get("/usuarios", response_class=HTMLResponse)
 def users_page(request: Request, db: Session = Depends(get_db)):
     current_user = require_admin(request, db)
     months = parse_months(request.query_params.get("inactivos"))
     only_disabled = request.query_params.get("estado") == "desactivadas"
-    query = inactive_since_query(months) if months else select(User)
+    query = users_in_scope(inactive_since_query(months) if months else select(User), current_user)
     if only_disabled:
         query = query.where(User.active.is_(False))
     users = db.scalars(query.options(selectinload(User.customer))
@@ -92,7 +107,7 @@ def deactivate_inactive(request: Request, months: str = Form(...), db: Session =
     valid_months = parse_months(months)
     if not valid_months:
         return redirect("/usuarios", error="Elige un periodo válido")
-    users = db.scalars(inactive_since_query(valid_months).where(
+    users = db.scalars(users_in_scope(inactive_since_query(valid_months), current_user).where(
         User.active.is_(True), User.role != "admin", User.id != current_user.id,
     )).all()
     for user in users:
@@ -111,7 +126,7 @@ def create_user(
     request: Request, display_name: str = Form(...), username: str = Form(...),
     password: str = Form(...), role: str = Form("user"), db: Session = Depends(get_db),
 ):
-    require_admin(request, db)
+    current_user = require_admin(request, db)
     username = username.strip().lower()
     if not valid_username(username):
         return redirect("/usuarios", error="Usuario inválido")
@@ -119,10 +134,16 @@ def create_user(
         return redirect("/usuarios", error="La contraseña debe tener al menos 8 caracteres")
     if role not in ROLE_LABELS:
         return redirect("/usuarios", error="Rol inválido")
+    if not current_user.is_owner and role != "user":
+        return redirect("/usuarios", error="Tu tienda solo puede crear cuentas de vendedor")
     if db.scalar(select(User).where(User.username == username)):
         return redirect("/usuarios", error="El usuario ya existe")
     user = User(display_name=display_name.strip(), username=username,
                 password_hash=hash_password(password), role=role)
+    if role == "user":
+        user.store_id = current_user.id  # Vende solo para la tienda que lo creó.
+    elif role == "admin":
+        user.store_name, user.store_status = user.display_name, STORE_APPROVED
     db.add(user)
     db.flush()
     if role == "customer":
@@ -134,9 +155,7 @@ def create_user(
 @router.post("/usuarios/{user_id}/estado")
 def toggle_user(user_id: int, request: Request, db: Session = Depends(get_db)):
     current_user = require_admin(request, db)
-    user = db.get(User, user_id)
-    if not user:
-        raise HTTPException(404, "Usuario no encontrado")
+    user = managed_user(db, user_id, current_user)
     back = safe_back(request)
     if user.id == current_user.id:
         return redirect(back, error="No puedes desactivar tu propia cuenta")
@@ -151,10 +170,8 @@ def toggle_user(user_id: int, request: Request, db: Session = Depends(get_db)):
 def reset_user_password(
     user_id: int, request: Request, password: str = Form(...), db: Session = Depends(get_db),
 ):
-    require_admin(request, db)
-    user = db.get(User, user_id)
-    if not user:
-        raise HTTPException(404, "Usuario no encontrado")
+    current_user = require_admin(request, db)
+    user = managed_user(db, user_id, current_user)
     if len(password) < 8:
         return redirect("/usuarios", error="La contraseña debe tener al menos 8 caracteres")
     user.password_hash = hash_password(password)
@@ -165,9 +182,7 @@ def reset_user_password(
 @router.post("/usuarios/{user_id}/eliminar")
 def delete_user(user_id: int, request: Request, db: Session = Depends(get_db)):
     current_user = require_admin(request, db)
-    user = db.get(User, user_id)
-    if not user:
-        raise HTTPException(404, "Usuario no encontrado")
+    user = managed_user(db, user_id, current_user)
     back = safe_back(request)
     if user.id == current_user.id:
         return redirect(back, error="No puedes eliminar tu propia cuenta")

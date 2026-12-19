@@ -10,7 +10,7 @@
 </section>
 {% endif %}
 <section class="card track">
-  <div class="track-head"><div><h1>Pedido {{ sale.invoice_number }}</h1><p class="muted">Realizado el {{ sale.created_at|localdt }}</p></div>{{ status_badge(sale) }}</div>
+  <div class="track-head"><div><h1>Pedido {{ sale.invoice_number }}</h1><p class="muted">Realizado el {{ sale.created_at|localdt }}{% if sale.store %} · Vendido por <a href="/tienda?tienda={{ sale.store.id }}">{{ sale.store.store_label }}</a>{% endif %}</p></div>{{ status_badge(sale) }}</div>
   {{ order_steps(sale) }}
   {% if sale.status == 'anulada' and sale.cancel_reason %}<p class="muted">Motivo: {{ sale.cancel_reason }}</p>{% endif %}
 </section>

@@ -46,8 +46,10 @@ def record_movement(
 
 def create_sale(
     db: Session, payload: SaleCreate, seller_name: str, *,
-    channel: str = CHANNEL_STORE, status: str = SALE_COMPLETED,
+    channel: str = CHANNEL_STORE, status: str = SALE_COMPLETED, store_id: int | None = None,
+    commission_percent: Decimal = ZERO,
 ) -> Sale:
+    """Registra una venta de UNA tienda. Con store_id, todos los productos deben ser suyos."""
     # Une líneas repetidas del mismo producto para validar bien el stock.
     quantities: "OrderedDict[int, int]" = OrderedDict()
     for line in payload.items:
@@ -63,6 +65,8 @@ def create_sale(
     }
     if len(products) != len(quantities):
         raise ValueError("Uno o más productos no existen o están inactivos.")
+    if store_id is not None and any(p.owner_id != store_id for p in products.values()):
+        raise ValueError("Solo puedes vender productos de tu propia tienda.")
 
     subtotal = ZERO
     prepared_items: list[tuple[Product, int, Decimal]] = []
@@ -103,6 +107,8 @@ def create_sale(
         shipping_address=(payload.shipping_address or "").strip() or None,
         contact_phone=(payload.contact_phone or "").strip() or None,
         created_at=utcnow(),
+        store_id=store_id,
+        commission=money((subtotal - discount) * Decimal(commission_percent) / 100),
     )
     db.add(sale)
     db.flush()
@@ -193,7 +199,10 @@ def adjust_stock(
     return movement
 
 
-def sales_in_range(db: Session, start: date, end: date, include_cancelled: bool = False) -> list[Sale]:
+def sales_in_range(
+    db: Session, start: date, end: date, include_cancelled: bool = False, store_id: int | None = None,
+) -> list[Sale]:
+    """Ventas del rango; con store_id, solo las de esa tienda."""
     start_utc, end_utc = local_range_utc(start, end)
     query = (
         select(Sale).options(selectinload(Sale.items))
@@ -202,11 +211,13 @@ def sales_in_range(db: Session, start: date, end: date, include_cancelled: bool 
     )
     if not include_cancelled:
         query = query.where(Sale.status != SALE_CANCELLED)
+    if store_id is not None:
+        query = query.where(Sale.store_id == store_id)
     return list(db.scalars(query).all())
 
 
-def build_report(db: Session, start: date, end: date) -> dict:
-    sales = sales_in_range(db, start, end)
+def build_report(db: Session, start: date, end: date, store_id: int | None = None) -> dict:
+    sales = sales_in_range(db, start, end, store_id=store_id)
     cost_by_product = {p.id: Decimal(p.cost_price or 0) for p in db.scalars(select(Product)).all()}
 
     total = sum((Decimal(s.total) for s in sales), ZERO)

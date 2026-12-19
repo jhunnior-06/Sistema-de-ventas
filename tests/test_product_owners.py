@@ -2,7 +2,7 @@
 from sqlalchemy import select
 
 from app.database import SessionLocal
-from app.main import assign_orphan_products
+from app.main import setup_marketplace
 from app.models import Product, User
 from tests.conftest import create_product, login
 
@@ -76,7 +76,7 @@ def test_products_without_owner_go_to_main_admin(admin):
     with SessionLocal() as db:
         db.get(Product, product_id("Producto viejo")).owner_id = None
         db.commit()
-    assign_orphan_products()
+    setup_marketplace()
     with SessionLocal() as db:
         owner = db.scalar(select(User).join(Product, Product.owner_id == User.id)
                           .where(Product.name == "Producto viejo"))

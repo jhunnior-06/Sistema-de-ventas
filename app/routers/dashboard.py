@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import (
     access_area_for_host,
+    customers_visible_to,
     home_for,
     login_redirect,
     products_visible_to,
@@ -48,10 +49,12 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
 
     today = local_today()
     month_start = today.replace(day=1)
-    week = build_report(db, today - timedelta(days=6), today)
-    month = build_report(db, month_start, today)
-    today_sales = sales_in_range(db, today, today)
-    yesterday_sales = sales_in_range(db, today - timedelta(days=1), today - timedelta(days=1))
+    store_id = current_user.id  # Cada admin ve el resumen de su propia tienda.
+    week = build_report(db, today - timedelta(days=6), today, store_id)
+    month = build_report(db, month_start, today, store_id)
+    today_sales = sales_in_range(db, today, today, store_id=store_id)
+    yesterday_sales = sales_in_range(db, today - timedelta(days=1), today - timedelta(days=1),
+                                     store_id=store_id)
     today_total = sum((Decimal(s.total) for s in today_sales), Decimal("0"))
     yesterday_total = sum((Decimal(s.total) for s in yesterday_sales), Decimal("0"))
     change = None
@@ -66,10 +69,11 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
     low_stock_count = db.scalar(select(func.count(Product.id)).where(
         mine, Product.active.is_(True), Product.stock <= Product.min_stock))
     pending_orders = db.scalar(select(func.count(Sale.id)).where(
-        Sale.channel == CHANNEL_WEB, Sale.status.in_(ORDER_FLOW[:-1])))
+        Sale.store_id == store_id, Sale.channel == CHANNEL_WEB, Sale.status.in_(ORDER_FLOW[:-1])))
     product_count = db.scalar(select(func.count(Product.id)).where(mine, Product.active.is_(True)))
-    customer_count = db.scalar(select(func.count(Customer.id)))
-    recent_sales = db.scalars(select(Sale).order_by(Sale.created_at.desc()).limit(8)).all()
+    customer_count = db.scalar(select(func.count(Customer.id)).where(customers_visible_to(current_user)))
+    recent_sales = db.scalars(select(Sale).where(Sale.store_id == store_id)
+                              .order_by(Sale.created_at.desc()).limit(8)).all()
     week_max = max((d["total"] for d in week["by_day"]), default=Decimal("0")) or Decimal("1")
     return render(
         request, "dashboard.html", current_user=current_user,

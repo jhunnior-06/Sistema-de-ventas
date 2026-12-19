@@ -18,7 +18,8 @@ from app.models import Setting
 
 logger = logging.getLogger(__name__)
 
-EDITABLE_FIELDS = ("name", "ruc", "address", "phone", "whatsapp")
+EDITABLE_FIELDS = ("name", "ruc", "address", "phone", "whatsapp", "commission")
+MAX_COMMISSION = 50
 CACHE_SECONDS = 30
 PERU_CODE = "51"
 
@@ -29,6 +30,18 @@ def normalize_whatsapp(value: str | None) -> str:
     if len(digits) == 9 and digits.startswith("9"):
         digits = PERU_CODE + digits
     return digits
+
+
+def parse_commission(value: str | None) -> str:
+    """Comisión de la plataforma por venta, en %, como texto con hasta 2 decimales."""
+    text_value = (value or "0").strip().replace(",", ".").rstrip("%").strip() or "0"
+    try:
+        percent = round(float(text_value), 2)
+    except ValueError as error:
+        raise ValueError("La comisión debe ser un número, por ejemplo 8 o 8.5") from error
+    if not 0 <= percent <= MAX_COMMISSION:
+        raise ValueError(f"La comisión debe estar entre 0 y {MAX_COMMISSION} %")
+    return f"{percent:g}"
 
 
 class BusinessInfo(dict):
