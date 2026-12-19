@@ -23,7 +23,15 @@
         <label><input type="radio" name="delivery_method" value="delivery" checked><span>{{ icon("truck") }}<b>Envío a domicilio</b><small>Te lo llevamos</small></span></label>
         <label><input type="radio" name="delivery_method" value="recojo"><span>{{ icon("store") }}<b>Recojo en tienda</b><small>Sin costo</small></span></label>
       </div>
-      <label data-address>Dirección de entrega<input name="shipping_address" maxlength="255" value="{{ customer.address or '' }}" placeholder="Av. / Calle, número, distrito, referencia"></label>
+      <fieldset data-address class="address-choice">
+        <legend><b>Dirección de entrega</b></legend>
+        {% for a in addresses %}
+        <label><input type="radio" name="address_id" value="{{ a.id }}" {% if loop.first %}checked{% endif %}><span><b>{{ a.label }} · {{ a.recipient_name }}</b> ({{ a.recipient_phone }})<small>{{ a.full_text }}</small></span></label>
+        {% else %}
+        <p class="muted">Para envíos necesitamos tu dirección detallada (departamento, provincia, distrito, calle, referencia y quién recibe).</p>
+        {% endfor %}
+        <a class="btn btn-outline btn-sm" href="/mis-direcciones?next=/carrito">{{ icon("plus") }}{{ 'Agregar otra dirección' if addresses else 'Agregar dirección' }}</a>
+      </fieldset>
       <div class="grid-2">
         <label>Celular / WhatsApp<input name="contact_phone" maxlength="30" value="{{ customer.phone or '' }}" placeholder="9XX XXX XXX" required inputmode="tel" autocomplete="tel"></label>
         <label>Correo electrónico<input name="contact_email" type="email" maxlength="160" value="{{ customer.email or '' }}" placeholder="tucorreo@gmail.com" required autocomplete="email"></label>

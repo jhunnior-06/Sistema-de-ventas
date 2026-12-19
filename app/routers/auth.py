@@ -140,7 +140,9 @@ def account_update(
         customer = customer_profile(db, user)
         customer.name = user.display_name
         customer.phone, customer.email = clean(phone), clean(email)
-        customer.document, customer.address = clean(document), clean(address)
+        customer.document = clean(document)
+        if address is not None:
+            customer.address = clean(address)
     db.commit()
     return redirect("/cuenta", ok="Datos actualizados")
 

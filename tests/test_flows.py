@@ -6,7 +6,7 @@ from sqlalchemy import select
 from app.database import SessionLocal
 from app.main import app, reset_admin_password
 from app.models import InventoryMovement, Product, Sale
-from tests.conftest import create_product, login
+from tests.conftest import add_address, create_product, login
 
 
 def product(name="Polo") -> Product:
@@ -86,7 +86,7 @@ def test_web_order_flow_with_tracking(client):
     }).status_code == 400  # Falta dirección y teléfono.
     response = client.post("/api/compras", json={
         "items": [{"product_id": p.id, "quantity": 2}], "delivery_method": "delivery",
-        "shipping_address": "Av. Lima 123", "contact_phone": "999111222", "contact_email": "cliente@correo.pe",
+        "address_id": add_address(client), "contact_phone": "999111222", "contact_email": "cliente@correo.pe",
     })
     assert response.status_code == 200, response.text
     order = response.json()

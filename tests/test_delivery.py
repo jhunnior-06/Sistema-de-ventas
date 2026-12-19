@@ -6,7 +6,7 @@ from sqlalchemy import select
 from app.database import SessionLocal
 from app.main import app
 from app.models import Product, Sale
-from tests.conftest import create_product
+from tests.conftest import add_address, create_product
 
 PASSWORD = "clave1234"
 
@@ -20,7 +20,7 @@ def new_customer(username="ana"):
 
 def order(client, product_id, **contact):
     data = {"items": [{"product_id": product_id, "quantity": 1}], "delivery_method": "delivery",
-            "shipping_address": "Av. Arequipa 123, Lima", "contact_phone": "999111222",
+            "address_id": add_address(client, lat="-12.1211", lng="-77.0297"), "contact_phone": "999111222",
             "contact_email": "ana@correo.pe"}
     data.update(contact)
     return client.post("/api/compras", json=data)

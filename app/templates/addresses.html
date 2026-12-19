@@ -1,0 +1,63 @@
+{% extends "store_base.html" %}
+{% block title %}Mis direcciones · {{ business.name }}{% endblock %}
+{% macro address_form(a, action, submit) %}
+<form class="form address-form" method="post" action="{{ action }}" data-address-form>
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <h3>Quién recibe</h3>
+  <div class="grid-2">
+    <label>Nombre y apellido *<input name="recipient_name" required maxlength="160" autocomplete="name" value="{{ a.recipient_name if a else current_user.display_name }}"></label>
+    <label>Celular *<input name="recipient_phone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" value="{{ a.recipient_phone if a else '' }}"></label>
+  </div>
+  <h3>Dirección</h3>
+  <div class="grid-3">
+    <label>Departamento *<select name="department" required data-department><option value="">Elige…</option>{% for d in departments %}<option {% if a and a.department == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+    <label>Provincia *<input name="province" required maxlength="80" list="provinces-{{ a.id if a else 'new' }}" value="{{ a.province if a else '' }}" data-province></label>
+    <label>Distrito *<input name="district" required maxlength="80" list="districts-{{ a.id if a else 'new' }}" value="{{ a.district if a else '' }}" data-district></label>
+  </div>
+  <datalist id="provinces-{{ a.id if a else 'new' }}" data-province-list></datalist>
+  <datalist id="districts-{{ a.id if a else 'new' }}" data-district-list></datalist>
+  <label>Calle / avenida y número *<input name="street" required maxlength="200" placeholder="Av. Arequipa 1234" value="{{ a.street if a else '' }}"></label>
+  <div class="grid-2">
+    <label>Piso, depto, interior o lote (opcional)<input name="apartment" maxlength="100" placeholder="Dpto. 502, Torre B" value="{{ a.apartment or '' if a else '' }}"></label>
+    <label>Nombre de la dirección<input name="label" maxlength="40" placeholder="Casa, Trabajo…" value="{{ a.label if a else 'Casa' }}"></label>
+  </div>
+  <label>Referencia *<input name="reference" required maxlength="255" placeholder="Frente al parque, puerta verde, al costado de la farmacia" value="{{ a.reference if a else '' }}"></label>
+  <div class="map-pick" data-map-pick>
+    <input type="hidden" name="lat" value="{{ a.lat if a and a.lat is not none else '' }}">
+    <input type="hidden" name="lng" value="{{ a.lng if a and a.lng is not none else '' }}">
+    <button class="btn btn-outline" type="button" data-locate>{{ icon("pin") }}Marcar mi ubicación en el mapa</button>
+    <small class="muted" data-map-msg>{% if a and a.lat is not none %}Ubicación marcada.{% else %}Opcional: ayuda al motorizado a llegar exacto. Hazlo cuando estés en esta dirección.{% endif %}</small>
+    <iframe title="Ubicación de la dirección" loading="lazy" {% if a and a.lat is not none %}src="https://maps.google.com/maps?q={{ a.lat }},{{ a.lng }}&z=17&output=embed"{% else %}hidden{% endif %}></iframe>
+  </div>
+  <label class="check"><input type="checkbox" name="is_default" value="1" {% if a and a.is_default %}checked{% endif %}> Usar como dirección principal</label>
+  <button class="btn btn-primary" type="submit">{{ submit }}</button>
+</form>
+{% endmacro %}
+{% block content %}
+<nav class="crumbs"><a href="/cuenta">Mi cuenta</a> › <span>Mis direcciones</span></nav>
+<h1 class="page-title">{{ icon("pin") }}Mis direcciones</h1>
+<section class="address-grid">
+  {% for a in addresses %}
+  <article class="card address-card {% if a.is_default %}is-default{% endif %}">
+    <div class="address-head"><b>{{ a.label }}</b>{% if a.is_default %}<span class="tag">Principal</span>{% endif %}</div>
+    <p><b>{{ a.recipient_name }}</b> · {{ a.recipient_phone }}</p>
+    <p>{{ a.street }}{% if a.apartment %}, {{ a.apartment }}{% endif %}</p>
+    <p>{{ a.district }}, {{ a.province }}, {{ a.department }}</p>
+    <p class="muted">Ref.: {{ a.reference }}</p>
+    {% if a.lat is not none %}<p class="muted">{{ icon("pin") }} Ubicación marcada en el mapa</p>{% endif %}
+    <div class="address-actions">
+      {% if not a.is_default %}<form method="post" action="/mis-direcciones/{{ a.id }}/principal"><button class="link" type="submit">Hacer principal</button></form>{% endif %}
+      <form method="post" action="/mis-direcciones/{{ a.id }}/eliminar" onsubmit="return confirm('¿Eliminar esta dirección?')"><button class="link danger" type="submit">Eliminar</button></form>
+    </div>
+    <details class="address-edit"><summary>Editar</summary>{{ address_form(a, "/mis-direcciones/" ~ a.id ~ "/editar", "Guardar cambios") }}</details>
+  </article>
+  {% endfor %}
+  <article class="card address-new">
+    <h2>{{ icon("plus") }}Agregar dirección</h2>
+    <p class="muted">Como en las grandes tiendas en línea: mientras más detalle, más rápido llega tu pedido.</p>
+    {{ address_form(none, "/mis-direcciones", "Guardar dirección") }}
+  </article>
+</section>
+<script id="address-data" type="application/json">{{ {"provinces": {"Lima": lima_provinces, "Callao": ["Callao"]}, "districts": district_suggestions}|tojson }}</script>
+<script src="/static/js/addresses.js"></script>
+{% endblock %}
