@@ -66,3 +66,17 @@ def test_delivery_requires_own_detailed_address_pickup_does_not(admin):
         assert (sale.shipping_lat, sale.shipping_lng) == (-12.1211, -77.0297)
     detail = admin.get(f"/historial/{sale.id}").text
     assert "Ana Torres" in detail and "-12.1211,-77.0297" in detail
+
+
+def test_country_department_province_and_district_are_separate(admin):
+    ana = new_customer("ana")
+    response = ana.post("/mis-direcciones", data={**ADDRESS, "province": "Arequipa"}, follow_redirects=False)
+    assert "error=" in response.headers["location"]  # Arequipa no es provincia de Lima.
+    response = ana.post("/mis-direcciones", data={**ADDRESS, "country": "Chile"}, follow_redirects=False)
+    assert "error=" in response.headers["location"]
+    add_address(ana, department="Callao", province="Callao", district="__otro", district_other="Nuevo Distrito")
+    with SessionLocal() as db:
+        address = db.scalar(select(CustomerAddress))
+        assert (address.country, address.district) == ("Perú", "Nuevo Distrito")
+        assert address.full_text.endswith("Callao, Callao, Perú. Ref.: Frente al parque Kennedy")
+    assert ana.get("/static/data/ubigeo-peru.json").json()["Lima"]["Lima"][0] == "Ancon"
