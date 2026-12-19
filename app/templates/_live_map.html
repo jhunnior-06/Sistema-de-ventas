@@ -1,0 +1,13 @@
+{# Mapa en vivo del motorizado (Google Maps, sin API key). live-map.js lo actualiza. #}
+<div class="live-map" data-live-map="/api/pedidos/{{ sale.id }}/ubicacion">
+  <div class="live-map-head">
+    <b>{{ icon("truck") }}Tu pedido en el mapa</b>
+    <small class="muted" data-live-status>{% if sale.courier_lat is not none %}Última ubicación: {{ sale.courier_seen_at|localdt }}{% else %}Esperando que el motorizado comparta su ubicación…{% endif %}</small>
+  </div>
+  <iframe title="Ubicación del motorizado" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+          {% if sale.courier_lat is not none %}src="https://maps.google.com/maps?q={{ sale.courier_lat }},{{ sale.courier_lng }}&z=16&output=embed"{% endif %}></iframe>
+  <a class="btn btn-outline btn-block" data-live-link target="_blank" rel="noopener"
+     href="{% if sale.courier_lat is not none %}https://www.google.com/maps/search/?api=1&query={{ sale.courier_lat }},{{ sale.courier_lng }}{% else %}#{% endif %}"
+     {% if sale.courier_lat is none %}hidden{% endif %}>{{ icon("external") }}Abrir en Google Maps</a>
+</div>
+<script src="/static/js/live-map.js"></script>

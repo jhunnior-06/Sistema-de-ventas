@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.business import business
+from app.business import MIN_WHATSAPP_DIGITS, business, normalize_whatsapp
 from app.database import get_db
 from app.deps import home_for, require_owner, session_user
 from app.models import (
@@ -42,12 +42,16 @@ def open_store_page(request: Request, db: Session = Depends(get_db)):
 @router.post("/abrir-tienda")
 def open_store(
     request: Request, store_name: str = Form(...), display_name: str = Form(...),
-    username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db),
+    username: str = Form(...), password: str = Form(...), store_whatsapp: str = Form(""),
+    db: Session = Depends(get_db),
 ):
     username = username.strip().lower()
     store_name = (clean(store_name) or "")[:120]
     if not store_name:
         return redirect("/abrir-tienda", error="Escribe el nombre de tu tienda")
+    whatsapp = normalize_whatsapp(store_whatsapp)
+    if len(whatsapp) < MIN_WHATSAPP_DIGITS:
+        return redirect("/abrir-tienda", error="Ingresa el WhatsApp de tu tienda para que tus clientes te escriban")
     if not valid_username(username):
         return redirect("/abrir-tienda", error="El usuario solo admite letras, números, punto o guion bajo")
     if len(password) < 8:
@@ -56,7 +60,7 @@ def open_store(
         return redirect("/abrir-tienda", error="El usuario ya existe")
     user = User(display_name=display_name.strip()[:160] or store_name, username=username,
                 password_hash=hash_password(password), role="admin", store_name=store_name,
-                store_status=STORE_PENDING, last_login_at=utcnow())
+                store_status=STORE_PENDING, store_whatsapp=whatsapp, last_login_at=utcnow())
     db.add(user)
     db.commit()
     request.session.clear()

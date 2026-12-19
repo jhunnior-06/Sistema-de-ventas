@@ -200,13 +200,15 @@ def cancel_sale_route(
 @router.post("/historial/{sale_id}/avanzar")
 def advance_order_route(
     sale_id: int, request: Request, payment_method: str | None = Form(None),
-    db: Session = Depends(get_db),
+    carrier: str | None = Form(None), tracking_number: str | None = Form(None),
+    tracking_url: str | None = Form(None), db: Session = Depends(get_db),
 ):
     current_user = require_staff(request, db)
     sale = store_sale(db, sale_id, current_user)
     method = payment_method if payment_method in PAYMENT_METHODS else None
     try:
-        advance_order(db, sale, method)
+        advance_order(db, sale, method, carrier=carrier, tracking_number=tracking_number,
+                      tracking_url=tracking_url)
     except ValueError as error:
         return redirect(f"/historial/{sale_id}", error=str(error))
     return redirect(f"/historial/{sale_id}", ok=f"Pedido actualizado: {ORDER_STEP_LABELS[sale.status]}")

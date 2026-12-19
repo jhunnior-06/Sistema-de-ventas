@@ -24,7 +24,11 @@
         <label><input type="radio" name="delivery_method" value="recojo"><span>{{ icon("store") }}<b>Recojo en tienda</b><small>Sin costo</small></span></label>
       </div>
       <label data-address>Dirección de entrega<input name="shipping_address" maxlength="255" value="{{ customer.address or '' }}" placeholder="Av. / Calle, número, distrito, referencia"></label>
-      <label>Teléfono / WhatsApp<input name="contact_phone" maxlength="30" value="{{ customer.phone or '' }}" placeholder="9XX XXX XXX" required inputmode="tel"></label>
+      <div class="grid-2">
+        <label>Celular / WhatsApp<input name="contact_phone" maxlength="30" value="{{ customer.phone or '' }}" placeholder="9XX XXX XXX" required inputmode="tel" autocomplete="tel"></label>
+        <label>Correo electrónico<input name="contact_email" type="email" maxlength="160" value="{{ customer.email or '' }}" placeholder="tucorreo@gmail.com" required autocomplete="email"></label>
+      </div>
+      <small class="muted">El vendedor te escribirá a este celular o correo para coordinar tu pedido.</small>
       <label>Nota para el vendedor (opcional)<textarea name="notes" rows="2" maxlength="500" placeholder="Horario preferido, color, talla..."></textarea></label>
       <div class="pay-box" id="pago"><b>{{ icon("card") }}Pago</b><small>Coordinamos el pago contigo: efectivo al recibir, Yape/Plin o transferencia.</small></div>
       <p id="checkout-msg" class="form-msg" role="alert"></p>

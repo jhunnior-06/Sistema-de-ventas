@@ -7,6 +7,12 @@
     <h2>Mis datos</h2>
     <label>Nombre visible<input name="display_name" value="{{ current_user.display_name }}" required maxlength="160"></label>
     <p class="muted">Usuario: <b>{{ current_user.username }}</b> · Rol: {{ role_labels[current_user.role] }}</p>
+    {% if current_user.role == 'admin' %}
+    <h2>Mi tienda</h2>
+    <label>Nombre de la tienda<input name="store_name" value="{{ current_user.store_name or '' }}" maxlength="120" placeholder="{{ current_user.display_name }}"></label>
+    <label>WhatsApp de la tienda<input name="store_whatsapp" value="{{ current_user.store_whatsapp or '' }}" maxlength="20" inputmode="tel" placeholder="987 654 321"></label>
+    <p class="muted">Tus clientes te escriben a este número desde tus productos y el seguimiento de sus pedidos.</p>
+    {% endif %}
     <button class="btn btn-primary" type="submit">Guardar</button>
   </form>
   <form class="card form" method="post" action="/cuenta/clave">

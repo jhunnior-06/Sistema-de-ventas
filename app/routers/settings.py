@@ -3,14 +3,13 @@ from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
-from app.business import business, normalize_whatsapp, parse_commission, save_settings
+from app.business import MIN_WHATSAPP_DIGITS, business, normalize_whatsapp, parse_commission, save_settings
 from app.database import get_db
 from app.deps import require_owner
 from app.web import clean, redirect, render
 
 router = APIRouter()
 
-MIN_WHATSAPP_DIGITS = 8
 
 
 @router.get("/configuracion", response_class=HTMLResponse)

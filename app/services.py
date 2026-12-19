@@ -1,3 +1,4 @@
+import secrets
 import uuid
 from collections import OrderedDict
 from datetime import date, timedelta
@@ -9,14 +10,20 @@ from sqlalchemy.orm import Session, selectinload
 from app.models import (
     CHANNEL_STORE,
     CHANNEL_WEB,
+    NEARBY_DELIVERY,
+    NO_GUIDE_CARRIERS,
+    OWN_DELIVERY,
     PAYMENT_PAID,
     PAYMENT_PENDING,
     PAYMENT_REFUNDED,
     SALE_CANCELLED,
     SALE_COMPLETED,
+    SALE_SHIPPED,
     SALE_STATUSES,
+    SHIPPING_CARRIERS,
     Customer,
     InventoryMovement,
+    OrderEvent,
     Product,
     Sale,
     SaleItem,
@@ -106,12 +113,15 @@ def create_sale(
         delivery_method=payload.delivery_method,
         shipping_address=(payload.shipping_address or "").strip() or None,
         contact_phone=(payload.contact_phone or "").strip() or None,
+        contact_email=(payload.contact_email or "").strip().lower() or None,
         created_at=utcnow(),
         store_id=store_id,
         commission=money((subtotal - discount) * Decimal(commission_percent) / 100),
     )
     db.add(sale)
     db.flush()
+    if channel == CHANNEL_WEB:
+        db.add(OrderEvent(sale_id=sale.id, status=status, note="Recibimos tu pedido"))
     prefix = "P" if channel == CHANNEL_WEB else "V"
     sale.invoice_number = f"{prefix}-{sale.id:06d}"
 
@@ -145,17 +155,50 @@ def cancel_sale(db: Session, sale: Sale, user_name: str, reason: str | None = No
     sale.status = SALE_CANCELLED
     sale.cancelled_at = sale.updated_at = utcnow()
     sale.cancel_reason = (reason or "").strip()[:255] or None
+    if sale.channel == CHANNEL_WEB:
+        db.add(OrderEvent(sale_id=sale.id, status=SALE_CANCELLED, note=sale.cancel_reason))
     db.commit()
     return sale
 
 
-def advance_order(db: Session, sale: Sale, payment_method: str | None = None) -> Sale:
-    """Avanza un pedido al siguiente paso: pendiente → confirmado → en camino → entregado."""
+def advance_order(
+    db: Session, sale: Sale, payment_method: str | None = None, *,
+    carrier: str | None = None, tracking_number: str | None = None, tracking_url: str | None = None,
+) -> Sale:
+    """Avanza un pedido al siguiente paso: pendiente → confirmado → en camino → entregado.
+
+    Todo envío a domicilio necesita la empresa de envío y su número de rastreo.
+    """
     next_status = sale.next_status
     if not next_status:
         raise ValueError("Este pedido ya no puede avanzar.")
+    note = None
+    if next_status == SALE_SHIPPED and sale.delivery_method == "delivery":
+        carrier = (carrier or "").strip()
+        tracking_number = (tracking_number or "").strip()[:80]
+        tracking_url = (tracking_url or "").strip()[:500] or None
+        if carrier not in SHIPPING_CARRIERS:
+            raise ValueError("Elige la empresa de envío.")
+        if carrier not in NO_GUIDE_CARRIERS and not tracking_number:
+            raise ValueError("Ingresa el número de guía o de rastreo del envío.")
+        if tracking_url and not tracking_url.lower().startswith(("https://", "http://")):
+            raise ValueError("El enlace de rastreo debe empezar con https://")
+        sale.shipping_carrier = carrier
+        sale.tracking_number = tracking_number or None
+        sale.tracking_url = tracking_url
+        sale.shipped_at = utcnow()
+        if carrier == OWN_DELIVERY:
+            # Enlace secreto para que el motorizado comparta su ubicación en vivo.
+            sale.courier_token = secrets.token_urlsafe(24)
+        note = {
+            OWN_DELIVERY: "Tu pedido va en camino con un motorizado: síguelo en el mapa",
+            NEARBY_DELIVERY: "El vendedor coordinará la entrega contigo por WhatsApp",
+        }.get(carrier, f"Enviado con {carrier}" + (f" · N.° {tracking_number}" if tracking_number else ""))
+    elif next_status == SALE_SHIPPED:
+        note = "Listo para recoger en tienda"
     sale.status = next_status
     sale.updated_at = utcnow()
+    db.add(OrderEvent(sale_id=sale.id, status=next_status, note=note))
     if next_status == SALE_COMPLETED:
         sale.payment_status = PAYMENT_PAID
         if payment_method:

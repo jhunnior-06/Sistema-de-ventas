@@ -67,7 +67,7 @@ def test_purchase_removes_bought_items_from_account_cart(admin):
     maria = customer("maria")
     maria.put("/api/mi-cuenta/carrito", json={"items": {str(polo): 1, str(gorra): 1}})
     response = maria.post("/api/compras", json={
-        "delivery_method": "recojo", "contact_phone": "999111222",
+        "delivery_method": "recojo", "contact_phone": "999111222", "contact_email": "cliente@correo.pe",
         "items": [{"product_id": polo, "quantity": 1}],
     })
     assert response.status_code == 200, response.text

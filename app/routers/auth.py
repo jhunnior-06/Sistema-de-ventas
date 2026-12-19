@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.business import business
+from app.business import MIN_WHATSAPP_DIGITS, business, normalize_whatsapp
 from app.database import get_db
 from app.deps import (
     customer_profile,
@@ -123,12 +123,19 @@ def account_page(request: Request, db: Session = Depends(get_db)):
 def account_update(
     request: Request, display_name: str = Form(...), phone: str | None = Form(None),
     email: str | None = Form(None), document: str | None = Form(None),
-    address: str | None = Form(None), db: Session = Depends(get_db),
+    address: str | None = Form(None), store_name: str | None = Form(None),
+    store_whatsapp: str | None = Form(None), db: Session = Depends(get_db),
 ):
     user = session_user(request, db)
     if not user:
         return login_redirect()
     user.display_name = display_name.strip()[:160] or user.display_name
+    if user.role == "admin":
+        whatsapp = normalize_whatsapp(store_whatsapp)
+        if whatsapp and len(whatsapp) < MIN_WHATSAPP_DIGITS:
+            return redirect("/cuenta", error="El número de WhatsApp no es válido")
+        user.store_name = (clean(store_name) or "")[:120] or user.store_name
+        user.store_whatsapp = whatsapp or None
     if user.role == "customer":
         customer = customer_profile(db, user)
         customer.name = user.display_name
