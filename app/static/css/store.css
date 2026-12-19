@@ -387,6 +387,8 @@ a.perk:hover::after { transform: translateX(3px); color: var(--primary); }
 .review-thumb-remove { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #1b1530; color: #fff; font-size: 14px; line-height: 1; cursor: pointer; }
 .review-add-photo { width: 64px; height: 64px; border: 1.5px dashed #c9c2e8; border-radius: 12px; display: grid; place-items: center; align-content: center; gap: 1px; cursor: pointer; color: #5b2bff; text-align: center; background: #faf9fe; }
 .review-add-photo[hidden] { display: none; }
+button.review-add-photo { font: inherit; padding: 0; }
+.review-photo-help { flex-basis: 100%; font-size: .78rem; }
 .review-add-photo:hover, .review-add-photo:focus-within { border-color: #5b2bff; background: #f5f1ff; }
 .review-add-photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .review-add-photo .ic { width: 20px; height: 20px; }
