@@ -4,7 +4,7 @@
 {% block heading %}Productos y precios{% endblock %}
 {% block actions %}<button class="btn btn-primary" type="button" data-open="#new-product">+ Nuevo producto</button>{% endblock %}
 {% block content %}
-<datalist id="category-list">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+<datalist id="category-list">{% for c in category_choices %}<option value="{{ c }}">{% endfor %}</datalist>
 <section class="kpis kpis-sm">
   <article class="kpi kpi-violet"><span>Productos</span><strong>{{ products|length }}</strong></article>
   <article class="kpi kpi-pink"><span>En oferta</span><strong>{{ products|selectattr('has_offer')|list|length }}</strong></article>

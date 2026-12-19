@@ -2,7 +2,13 @@
 <label>Nombre *<input name="name" required maxlength="160" value="{{ p.name if p else '' }}" placeholder="Ej. Audífonos inalámbricos"></label>
 <div class="grid-2">
   <label>Código / SKU<input name="code" maxlength="60" value="{{ (p.code or '') if p else '' }}" placeholder="SKU-001"></label>
-  <label>Categoría<input name="category" maxlength="100" value="{{ (p.category or '') if p else '' }}" list="category-list" placeholder="Tecnología"></label>
+  <label>Categoría
+    <span class="combo" data-combo="category-list">
+      <input name="category" maxlength="100" value="{{ (p.category or '') if p else '' }}" placeholder="Elige o escribe una" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false">
+      <button type="button" class="combo-toggle" tabindex="-1" aria-label="Ver categorías">{{ icon("chevron-down") }}</button>
+      <ul class="combo-list" role="listbox" hidden></ul>
+    </span>
+  </label>
 </div>
 <label>Descripción<textarea name="description" rows="3" placeholder="Lo que el cliente verá en la tienda">{{ (p.description or '') if p else '' }}</textarea></label>
 {% set external_url = (p.image_url or '') if p and not (p.image_url or '').startswith('/imagenes/') else '' %}
