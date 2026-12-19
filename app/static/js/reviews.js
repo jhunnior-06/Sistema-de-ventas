@@ -35,7 +35,8 @@
     const input = form.querySelector("[data-review-photos]");
     const thumbs = form.querySelector("[data-review-thumbs]");
     const status = form.querySelector("[data-review-photo-status]");
-    const addTile = form.querySelector(".review-add-photo");
+    const addTiles = form.querySelectorAll(".review-add-photo");
+    const pasteButton = form.querySelector("[data-review-paste]");
     const max = Number(field.dataset.max) || 5;
     let files = [];
     let busy = null;
@@ -62,7 +63,7 @@
         item.append(img, remove);
         thumbs.append(item);
       });
-      addTile.hidden = files.length >= max;
+      addTiles.forEach(tile => { tile.hidden = files.length >= max; });
     }
 
     async function add(list) {
@@ -88,13 +89,53 @@
     }
 
     input.addEventListener("change", () => add(input.files));
-    form.addEventListener("paste", e => {
-      const items = [...(e.clipboardData?.items || [])].filter(i => i.kind === "file" && i.type.startsWith("image/"));
-      if (items.length) { e.preventDefault(); add(items.map(i => i.getAsFile())); }
+    // Ctrl+V en cualquier parte de la página pega capturas o imágenes copiadas
+    // (el texto se sigue pegando normal en los campos).
+    document.addEventListener("paste", e => {
+      const images = [...(e.clipboardData?.items || [])]
+        .filter(i => i.kind === "file" && (i.type.startsWith("image/") || !i.type))
+        .map(i => i.getAsFile()).filter(Boolean);
+      if (!images.length) return;
+      e.preventDefault();
+      field.scrollIntoView({block: "nearest", behavior: "smooth"});
+      add(images);
     });
-    ["dragenter", "dragover"].forEach(t => field.addEventListener(t, e => { e.preventDefault(); field.classList.add("dragging"); }));
-    ["dragleave", "drop"].forEach(t => field.addEventListener(t, e => { e.preventDefault(); field.classList.remove("dragging"); }));
-    field.addEventListener("drop", e => add(e.dataTransfer.files));
+
+    // Botón "Pegar imagen": lee el portapapeles (pide permiso en algunos navegadores).
+    pasteButton?.addEventListener("click", async () => {
+      if (!navigator.clipboard?.read) {
+        say("Copia la imagen y presiona Ctrl+V (en el celular: mantén pulsado y elige Pegar).");
+        return;
+      }
+      try {
+        const images = [];
+        for (const item of await navigator.clipboard.read()) {
+          const type = item.types.find(t => t.startsWith("image/"));
+          if (type) {
+            const blob = await item.getType(type);
+            images.push(new File([blob], `captura.${type.split("/")[1] || "png"}`, {type}));
+          }
+        }
+        if (images.length) add(images);
+        else say("No hay ninguna imagen copiada. Copia una captura o imagen y vuelve a intentar.", true);
+      } catch {
+        say("No pudimos leer el portapapeles. Presiona Ctrl+V para pegar la imagen.", true);
+      }
+    });
+
+    // Arrastrar fotos sobre el formulario.
+    let dragDepth = 0;
+    form.addEventListener("dragenter", e => {
+      if (![...(e.dataTransfer?.types || [])].includes("Files")) return;
+      e.preventDefault(); dragDepth++; field.classList.add("dragging");
+    });
+    form.addEventListener("dragover", e => { if (field.classList.contains("dragging")) e.preventDefault(); });
+    form.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; field.classList.remove("dragging"); } });
+    form.addEventListener("drop", e => {
+      if (!e.dataTransfer?.files?.length) return;
+      e.preventDefault(); dragDepth = 0; field.classList.remove("dragging");
+      add(e.dataTransfer.files);
+    });
     form.addEventListener("submit", async e => {
       if (!busy) return;
       e.preventDefault();
