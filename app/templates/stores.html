@@ -4,17 +4,18 @@
 {% block actions %}<a class="btn btn-outline" href="/configuracion">{{ icon("settings") }}Comisión: {{ commission }} %</a>{% endblock %}
 {% macro store_row(s) %}
 {% set u = s.user %}
-<tr class="{% if u.store_status == 'suspendida' %}row-muted{% endif %}">
+<tr class="{% if u.store_status in ('suspendida', 'rechazada') %}row-muted{% endif %}">
   <td><div class="prod-cell"><span class="avatar sm">{{ u.store_label[:1]|upper }}</span><div><b>{{ u.store_label }}</b><small>{{ u.display_name }} · {{ u.username }}{% if u.is_owner %} · Tu tienda{% endif %}</small></div></div></td>
-  <td><span class="badge {{ {'pendiente': 'status-pendiente', 'suspendida': 'status-anulada'}.get(u.store_status, 'status-completada') }}">{{ u.store_status_label }}</span></td>
+  <td><span class="badge {{ {'pendiente': 'status-pendiente', 'suspendida': 'status-anulada', 'rechazada': 'status-anulada'}.get(u.store_status, 'status-completada') }}">{{ u.store_status_label }}</span></td>
   <td class="num">{{ s.products }}</td>
   <td class="num">{{ s.count }}</td>
   <td class="num">{{ s.total|currency }}</td>
   <td class="num"><b>{{ s.commission|currency }}</b></td>
   <td><small>{{ u.created_at|localdt('%d/%m/%Y') }}</small></td>
   <td class="actions">{% if not u.is_owner %}
-    {% if u.store_status == 'pendiente' %}<form method="post" action="/tiendas/{{ u.id }}/aprobar"><button class="btn btn-sm btn-primary" type="submit">Aprobar</button></form>{% endif %}
-    {% if u.store_status == 'suspendida' %}<form method="post" action="/tiendas/{{ u.id }}/reactivar"><button class="btn btn-sm btn-outline" type="submit">Reactivar</button></form>
+    {% if u.store_status == 'pendiente' %}<form method="post" action="/tiendas/{{ u.id }}/aprobar"><button class="btn btn-sm btn-primary" type="submit">Aprobar</button></form>
+    <form method="post" action="/tiendas/{{ u.id }}/rechazar" onsubmit='return confirm({{ ("¿Rechazar la solicitud de " ~ u.store_label ~ "? Seguirá pudiendo comprar con su cuenta.")|tojson }})'><button class="btn btn-sm btn-danger-ghost" type="submit">Rechazar</button></form>
+    {% elif u.store_status in ('suspendida', 'rechazada') %}<form method="post" action="/tiendas/{{ u.id }}/reactivar"><button class="btn btn-sm btn-outline" type="submit">{{ 'Aprobar' if u.store_status == 'rechazada' else 'Reactivar' }}</button></form>
     {% else %}<form method="post" action="/tiendas/{{ u.id }}/suspender" onsubmit='return confirm({{ ("¿Suspender " ~ u.store_label ~ "? Sus productos dejarán de mostrarse y no podrá vender.")|tojson }})'><button class="btn btn-sm btn-danger-ghost" type="submit">Suspender</button></form>{% endif %}
     <a class="btn btn-sm btn-ghost" href="/tienda?tienda={{ u.id }}" target="_blank" title="Ver en la tienda" aria-label="Ver en la tienda">{{ icon("external") }}</a>
   {% endif %}</td>

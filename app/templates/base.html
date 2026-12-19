@@ -38,6 +38,7 @@
       {% endif %}
       {% endif %}
       <a href="/tienda" target="_blank">{{ icon("store") }}<span>Ver tienda</span>{{ icon("external", "ic-sm push") }}</a>
+      {% if is_admin %}<a href="/mis-pedidos">{{ icon("package") }}<span>Mis compras</span></a>{% endif %}
     </nav>
     <div class="side-user">
       <a href="/cuenta" class="avatar">{{ current_user.display_name[:1]|upper }}</a>
@@ -54,7 +55,7 @@
     </header>
     {{ flash(request) }}
     {% if is_admin and not current_user.store_can_sell %}
-    <div class="alert warn">{% if current_user.store_status == 'suspendida' %}<b>Tu tienda está suspendida.</b> Tus productos no se muestran en la tienda y no puedes registrar ventas. Comunícate con la plataforma.{% else %}<b>Tu tienda está en revisión.</b> Ya puedes cargar tus productos; se mostrarán y podrás vender cuando la plataforma la apruebe.{% endif %}</div>
+    <div class="alert warn">{% if current_user.store_status == 'suspendida' %}<b>Tu tienda está suspendida.</b> Tus productos no se muestran en la tienda y no puedes registrar ventas. Comunícate con la plataforma.{% elif current_user.store_status == 'rechazada' %}<b>Tu solicitud de tienda fue rechazada.</b> Tus productos no se muestran. Puedes seguir comprando con tu cuenta o escribir a la plataforma para revisarla.{% else %}<b>Tu tienda está en revisión.</b> Ya puedes cargar tus productos; se mostrarán y podrás vender cuando la plataforma la apruebe.{% endif %}</div>
     {% endif %}
     {% block content %}{% endblock %}
   </main>

@@ -13,12 +13,13 @@ from sqlalchemy.orm import Session
 
 from app.business import business
 from app.database import get_db
-from app.deps import home_for, require_owner, session_user
+from app.deps import customer_profile, home_for, require_owner, session_user
 from app.geo import parse_phone, whatsapp_digits
 from app.models import (
     SALE_CANCELLED,
     STORE_APPROVED,
     STORE_PENDING,
+    STORE_REJECTED,
     STORE_SUSPENDED,
     Product,
     Sale,
@@ -37,16 +38,19 @@ def open_store_page(request: Request, db: Session = Depends(get_db)):
     user = session_user(request, db)
     if user and user.role == "admin":
         return redirect(home_for(user))
-    return render(request, "store_register.html", current_user=user)
+    if user and user.role != "customer":
+        return redirect(home_for(user), error="Las cuentas de vendedor de una tienda no pueden abrir otra")
+    # Un cliente abre su tienda con la misma cuenta: no vuelve a registrarse.
+    customer = customer_profile(db, user) if user else None
+    return render(request, "store_register.html", current_user=user, customer=customer)
 
 
 @router.post("/abrir-tienda")
 def open_store(
-    request: Request, store_name: str = Form(...), display_name: str = Form(...),
-    username: str = Form(...), password: str = Form(...), store_whatsapp: str = Form(""),
+    request: Request, store_name: str = Form(...), display_name: str = Form(""),
+    username: str = Form(""), password: str = Form(""), store_whatsapp: str = Form(""),
     store_whatsapp_country: str | None = Form(None), db: Session = Depends(get_db),
 ):
-    username = username.strip().lower()
     store_name = (clean(store_name) or "")[:120]
     if not store_name:
         return redirect("/abrir-tienda", error="Escribe el nombre de tu tienda")
@@ -54,6 +58,14 @@ def open_store(
         whatsapp = whatsapp_digits(parse_phone(store_whatsapp_country, store_whatsapp))
     except ValueError as error:
         return redirect("/abrir-tienda", error=f"WhatsApp de la tienda: {error}")
+    current = session_user(request, db)
+    if current and current.role == "customer":
+        return upgrade_customer(db, current, store_name, whatsapp)
+    if current:
+        return redirect(home_for(current))
+    username = username.strip().lower()
+    if not display_name.strip():
+        return redirect("/abrir-tienda", error="Escribe tu nombre")
     if not valid_username(username):
         return redirect("/abrir-tienda", error="El usuario solo admite letras, números, punto o guion bajo")
     if len(password) < 8:
@@ -69,6 +81,21 @@ def open_store(
     request.session["user_id"] = user.id
     return redirect("/productos", ok=(f"¡Tu tienda {store_name} fue creada! Carga tus productos: "
                                       "se publicarán cuando la plataforma apruebe tu tienda."))
+
+
+def upgrade_customer(db: Session, user: User, store_name: str, whatsapp: str):
+    """El cliente pasa a ser también tienda con su misma cuenta.
+
+    Conserva sus pedidos, favoritos, carrito y direcciones (siguen ligados a su
+    usuario) y puede seguir comprando; vende cuando el dueño apruebe la tienda.
+    """
+    user.role = "admin"
+    user.store_name = store_name
+    user.store_whatsapp = whatsapp
+    user.store_status = STORE_PENDING
+    db.commit()
+    return redirect("/productos", ok=(f"¡Solicitud enviada! Tu tienda {store_name} está en revisión. "
+                                      "Ya puedes cargar tus productos y tus compras siguen en tu cuenta."))
 
 
 def store_summary(db: Session) -> list[dict]:
@@ -105,6 +132,7 @@ STORE_ACTIONS = {
     "aprobar": (STORE_APPROVED, "aprobada: ya puede vender"),
     "suspender": (STORE_SUSPENDED, "suspendida: sus productos ya no se muestran"),
     "reactivar": (STORE_APPROVED, "reactivada"),
+    "rechazar": (STORE_REJECTED, "rechazada: no podrá vender"),
 }
 
 

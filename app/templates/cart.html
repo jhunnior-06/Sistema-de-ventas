@@ -17,7 +17,7 @@
     <div class="sum-row save" id="sum-save-row" hidden><span>Ahorro en ofertas</span><span id="sum-save">S/ 0.00</span></div>
     <div class="sum-row"><span>Envío</span><span class="muted">A coordinar</span></div>
     <div class="sum-total"><span>Total</span><strong id="sum-total">S/ 0.00</strong></div>
-    {% if current_user and current_user.role == 'customer' %}
+    {% if current_user and current_user.can_shop %}
     <form id="checkout-form" class="checkout-form" novalidate>
       <h3 id="entrega">Entrega</h3>
       <div class="radio-cards">

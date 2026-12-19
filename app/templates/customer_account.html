@@ -3,6 +3,20 @@
 {% block title %}Mi cuenta · {{ business.name }}{% endblock %}
 {% block content %}
 <h1 class="page-title">{{ icon("settings") }}Mi cuenta</h1>
+<nav class="account-links" aria-label="Accesos de mi cuenta">
+  <a href="/mis-pedidos">{{ icon("package") }}<span>Mis pedidos</span></a>
+  <a href="/favoritos">{{ icon("heart") }}<span>Favoritos</span></a>
+  <a href="/mis-direcciones">{{ icon("pin") }}<span>Direcciones</span></a>
+  <a href="/carrito">{{ icon("cart") }}<span>Carrito</span></a>
+</nav>
+<section class="sell-cta">
+  <div class="sell-cta-icon">{{ icon("store") }}</div>
+  <div>
+    <h2>Vende en {{ business.name }}</h2>
+    <p>Abre tu tienda gratis con esta misma cuenta. Tus pedidos, favoritos y direcciones se quedan contigo y puedes seguir comprando.</p>
+  </div>
+  <a class="btn btn-primary" href="/abrir-tienda">Abrir mi tienda</a>
+</section>
 <section class="track-grid">
   <form class="card form" method="post" action="/cuenta/datos">
     <h2>Mis datos</h2>

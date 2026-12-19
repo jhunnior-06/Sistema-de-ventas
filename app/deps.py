@@ -70,10 +70,11 @@ def require_staff(request: Request, db: Session) -> User:
 
 
 def require_customer(request: Request, db: Session) -> User:
+    """Cuenta que compra: cliente o tienda (una tienda también puede comprar a otras)."""
     user = session_user(request, db)
     if not user:
         raise Redirect(login_redirect(request.url.path))
-    if user.role != "customer":
+    if not user.can_shop:
         raise Redirect(RedirectResponse(home_for(user), status_code=303))
     return user
 

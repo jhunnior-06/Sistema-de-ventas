@@ -88,11 +88,16 @@ MOVEMENT_TYPES = {
 STORE_PENDING = "pendiente"
 STORE_APPROVED = "aprobada"
 STORE_SUSPENDED = "suspendida"
+STORE_REJECTED = "rechazada"
 STORE_STATUSES = {
     STORE_PENDING: "En revisión",
     STORE_APPROVED: "Aprobada",
     STORE_SUSPENDED: "Suspendida",
+    STORE_REJECTED: "Rechazada",
 }
+# Cuentas que pueden comprar en la tienda: los clientes y también las tiendas
+# (como en Mercado Libre, una misma cuenta compra y vende).
+SHOPPER_ROLES = ("customer", "admin")
 
 # Motivos de desactivación de una cuenta.
 DISABLED_INACTIVITY = "inactividad"
@@ -135,6 +140,10 @@ class User(Base):
     @property
     def store_status_label(self) -> str:
         return STORE_STATUSES.get(self.store_status or STORE_APPROVED, self.store_status)
+
+    @property
+    def can_shop(self) -> bool:
+        return self.role in SHOPPER_ROLES
 
     @property
     def store_can_sell(self) -> bool:
