@@ -2,7 +2,7 @@
 // (ubigeo del Perú) y punto en el mapa.
 (() => {
   const OTHER = "__otro";
-  const ubigeo = fetch("/static/data/ubigeo-peru.json").then(r => r.json()).catch(() => ({}));
+  const ubigeo = fetch(`/static/data/ubigeo-peru.json?v=${document.querySelector('meta[name="vf-v"]')?.content || ""}`).then(r => r.json()).catch(() => ({}));
 
   function options(select, placeholder, values, current) {
     const list = [new Option(placeholder, "")];

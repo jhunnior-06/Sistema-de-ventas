@@ -5,12 +5,13 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <meta name="vf-v" content="{{ asset_version }}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#14112b">
   <title>{% block title %}Panel{% endblock %} · {{ business.name }}</title>
-  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/css/app.css">
-  <link rel="stylesheet" href="/static/css/admin.css">
+  <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
 </head>
 <body class="admin">
   <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-hidden="true">

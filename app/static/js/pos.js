@@ -19,7 +19,7 @@
         <div><b>${escapeHtml(i.name)}</b><small>${currency(i.price)} c/u</small></div>
         <div class="qty-picker small"><button data-action="minus" data-id="${i.id}" aria-label="Menos">−</button><span>${i.quantity}</span><button data-action="plus" data-id="${i.id}" aria-label="Más" ${i.quantity >= i.stock ? "disabled" : ""}>+</button></div>
         <b>${currency(i.price * i.quantity)}</b>
-      </div>`).join("") : '<div class="ticket-empty"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg#cart"></use></svg><p>Toca un producto para agregarlo</p></div>';
+      </div>`).join("") : `<div class="ticket-empty"><svg class="ic" aria-hidden="true"><use href="/static/icons.svg?v=${document.querySelector('meta[name="vf-v"]')?.content || ""}#cart"></use></svg><p>Toca un producto para agregarlo</p></div>`;
     $("subtotal").textContent = currency(subtotal());
     $("total").textContent = currency(total());
     const received = Number(receivedEl.value) || 0;
