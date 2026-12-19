@@ -86,7 +86,7 @@ def test_web_order_flow_with_tracking(client):
     }).status_code == 400  # Falta dirección y teléfono.
     response = client.post("/api/compras", json={
         "items": [{"product_id": p.id, "quantity": 2}], "delivery_method": "delivery",
-        "shipping_address": "Av. Lima 123", "contact_phone": "999111222",
+        "shipping_address": "Av. Lima 123", "contact_phone": "999111222", "contact_email": "cliente@correo.pe",
     })
     assert response.status_code == 200, response.text
     order = response.json()
@@ -100,10 +100,19 @@ def test_web_order_flow_with_tracking(client):
         assert (sale.status, sale.payment_status, sale.payment_provider) == ("pendiente", "pendiente", "manual")
         assert sale.customer_id is not None
 
-    for expected in ["confirmada", "enviada", "completada"]:
-        admin_client.post(f"/historial/{order['id']}/avanzar", data={"payment_method": "Yape / Plin"})
+    admin_client.post(f"/historial/{order['id']}/avanzar")
+    # Un envío a domicilio no sale "En camino" sin empresa y número de rastreo.
+    response = admin_client.post(f"/historial/{order['id']}/avanzar", data={"carrier": "Olva Courier"},
+                                 follow_redirects=False)
+    assert "error=" in response.headers["location"]
+    shipping = {"carrier": "Olva Courier", "tracking_number": "OLV-123", "payment_method": "Yape / Plin"}
+    for expected in ["enviada", "completada"]:
+        admin_client.post(f"/historial/{order['id']}/avanzar", data=shipping)
         with SessionLocal() as db:
             assert db.get(Sale, order["id"]).status == expected
+    tracking = client.get(f"/mis-pedidos/{order['id']}").text
+    assert "Olva Courier" in tracking and "OLV-123" in tracking and "17track" in tracking
+    assert "Recibimos tu pedido" in tracking and "Entregado" in tracking
     with SessionLocal() as db:
         sale = db.get(Sale, order["id"])
         assert sale.payment_status == "pagado" and sale.payment_method == "Yape / Plin"
@@ -123,7 +132,7 @@ def test_customer_can_cancel_pending_order(client):
     register_customer(client)
     order = client.post("/api/compras", json={
         "items": [{"product_id": p.id, "quantity": 4}], "delivery_method": "recojo",
-        "contact_phone": "999",
+        "contact_phone": "999111222", "contact_email": "cliente@correo.pe",
     }).json()
     assert product().stock == 6
     client.post(f"/mis-pedidos/{order['id']}/cancelar")
@@ -137,7 +146,8 @@ def test_reviews_one_per_customer_and_verified_purchase(client):
     p = product()
     register_customer(client)
     client.post("/api/compras", json={"items": [{"product_id": p.id, "quantity": 1}],
-                                      "delivery_method": "recojo", "contact_phone": "999"})
+                                      "delivery_method": "recojo", "contact_phone": "999111222",
+                                      "contact_email": "cliente@correo.pe"})
     client.post(f"/producto/{p.id}/resena", data={"rating": "5", "comment": "¡Excelente!"})
     response = client.post(f"/producto/{p.id}/resena", data={"rating": "1"}, follow_redirects=False)
     assert "error" in response.headers["location"]

@@ -27,7 +27,7 @@ def open_store(username, store_name):
     client = TestClient(app)
     response = client.post("/abrir-tienda", data={
         "store_name": store_name, "display_name": username.title(), "username": username,
-        "password": PASSWORD}, follow_redirects=False)
+        "password": PASSWORD, "store_whatsapp": "987654321"}, follow_redirects=False)
     assert response.headers["location"].startswith("/productos"), response.headers["location"]
     return client
 
@@ -42,7 +42,7 @@ def customer(username="ana"):
 def buy(client, *items):
     return client.post("/api/compras", json={
         "items": [{"product_id": pid, "quantity": qty} for pid, qty in items],
-        "delivery_method": "recojo", "contact_phone": "999111222"})
+        "delivery_method": "recojo", "contact_phone": "999111222", "contact_email": "cliente@correo.pe"})
 
 
 def test_new_store_waits_for_approval_and_can_be_suspended(admin):

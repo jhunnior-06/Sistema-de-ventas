@@ -1,0 +1,13 @@
+<div class="tracking-box">
+  <div class="tracking-ic">{{ icon("truck") }}</div>
+  <div class="tracking-info">
+    <small class="muted">Enviado con</small>
+    <b>{{ sale.shipping_carrier }}</b>
+    {% if sale.tracking_number %}<span>N.° de rastreo: <code class="tracking-code">{{ sale.tracking_number }}</code> <button class="link" type="button" onclick='navigator.clipboard && navigator.clipboard.writeText({{ sale.tracking_number|tojson }}); this.textContent="Copiado"' >Copiar</button></span>{% endif %}
+    {% if sale.shipping_carrier.startswith('Entrega cercana') %}<span>El vendedor coordina la entrega contigo por WhatsApp.</span>{% endif %}
+    {% if sale.shipped_at %}<small class="muted">Despachado el {{ sale.shipped_at|localdt }}</small>{% endif %}
+  </div>
+  {% set seller_wa = (sale.store.store_whatsapp if sale.store else none) or business.whatsapp %}
+  {% if sale.shipping_carrier.startswith('Entrega cercana') and seller_wa %}<a class="btn btn-whatsapp" href="https://wa.me/{{ seller_wa }}?text={{ ('Hola, coordino la entrega de mi pedido ' ~ sale.invoice_number)|urlencode }}" target="_blank" rel="noopener">{{ icon("chat") }}Coordinar por WhatsApp</a>{% endif %}
+  {% if sale.tracking_link %}<a class="btn btn-primary" href="{{ sale.tracking_link }}" target="_blank" rel="noopener">{{ icon("external") }}Rastrear envío</a>{% endif %}
+</div>

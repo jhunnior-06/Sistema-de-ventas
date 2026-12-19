@@ -13,6 +13,9 @@
   <div class="track-head"><div><h1>Pedido {{ sale.invoice_number }}</h1><p class="muted">Realizado el {{ sale.created_at|localdt }}{% if sale.store %} · Vendido por <a href="/tienda?tienda={{ sale.store.id }}">{{ sale.store.store_label }}</a>{% endif %}</p></div>{{ status_badge(sale) }}</div>
   {{ order_steps(sale) }}
   {% if sale.status == 'anulada' and sale.cancel_reason %}<p class="muted">Motivo: {{ sale.cancel_reason }}</p>{% endif %}
+  {% if sale.shipping_carrier %}{% include "_tracking.html" %}{% endif %}
+  {% if sale.live_tracking %}{% include "_live_map.html" %}{% endif %}
+  {% if sale.events %}{% include "_timeline.html" %}{% endif %}
 </section>
 <section class="track-grid">
   <div class="card">
@@ -35,7 +38,8 @@
     </dl>
     <div class="stack">
       <a class="btn btn-outline btn-block" href="/comprobante/{{ sale.id }}" target="_blank">{{ icon("receipt") }}Ver comprobante</a>
-      {% if business.whatsapp %}<a class="btn btn-whatsapp btn-block" href="https://wa.me/{{ business.whatsapp }}?text={{ ('Hola, consulto por mi pedido ' ~ sale.invoice_number)|urlencode }}" target="_blank" rel="noopener">{{ icon("chat") }}Consultar por WhatsApp</a>{% endif %}
+      {% set seller_wa = (sale.store.store_whatsapp if sale.store else none) or business.whatsapp %}
+      {% if seller_wa %}<a class="btn btn-whatsapp btn-block" href="https://wa.me/{{ seller_wa }}?text={{ ('Hola, consulto por mi pedido ' ~ sale.invoice_number)|urlencode }}" target="_blank" rel="noopener">{{ icon("chat") }}Consultar por WhatsApp</a>{% endif %}
       {% if sale.status == 'pendiente' %}
       <form method="post" action="/mis-pedidos/{{ sale.id }}/cancelar" onsubmit="return confirm('¿Seguro que quieres cancelar este pedido?')"><button class="btn btn-danger-ghost btn-block" type="submit">Cancelar pedido</button></form>
       {% endif %}

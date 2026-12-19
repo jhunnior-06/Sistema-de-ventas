@@ -22,6 +22,7 @@ EDITABLE_FIELDS = ("name", "ruc", "address", "phone", "whatsapp", "commission")
 MAX_COMMISSION = 50
 CACHE_SECONDS = 30
 PERU_CODE = "51"
+MIN_WHATSAPP_DIGITS = 8
 
 
 def normalize_whatsapp(value: str | None) -> str:

@@ -326,3 +326,24 @@ dialog.modal > form, dialog.modal > div { padding: 24px; }
   .grid-2, .grid-3, .radio-cards.three { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Rastreo del envío y línea de tiempo del pedido */
+.ship-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; width: 100%; }
+.tracking-box { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: #f3efff; border: 1px solid #e0d6ff; }
+.tracking-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: #fff; color: #5b2bff; }
+.tracking-info { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 180px; }
+.tracking-code { font-weight: 700; letter-spacing: .04em; background: #fff; padding: 1px 6px; border-radius: 6px; }
+.timeline { list-style: none; margin: 18px 0 0; padding: 0 0 0 18px; border-left: 2px solid #e6e1f5; display: grid; gap: 14px; }
+.timeline li { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.timeline li::before { content: ""; position: absolute; left: -25px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: #cfc6ea; border: 2px solid #fff; }
+.timeline li.latest::before { background: #5b2bff; box-shadow: 0 0 0 4px #e9e2ff; }
+.timeline li.cancelled::before { background: #c1272d; }
+.live-map { margin-top: 16px; display: grid; gap: 10px; }
+.live-map-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.live-map-head b { display: inline-flex; align-items: center; gap: 8px; }
+.live-map iframe { width: 100%; height: 320px; border: 0; border-radius: 14px; background: #eef0f6; }
+body.courier { background: #f5f3ff; min-height: 100vh; display: grid; place-items: start center; padding: 24px 14px; }
+.courier-card { background: #fff; border-radius: 20px; padding: 22px; width: min(480px, 100%); box-shadow: 0 10px 30px rgba(40, 20, 120, .08); display: grid; gap: 14px; }
+.courier-card h1 { margin: 0; font-size: 1.4rem; }
+.courier-link { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.courier-link input { flex: 1; min-width: 200px; }

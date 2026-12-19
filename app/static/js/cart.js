@@ -101,6 +101,7 @@
             delivery_method: form.delivery_method.value,
             shipping_address: form.shipping_address.value.trim() || null,
             contact_phone: form.contact_phone.value.trim() || null,
+            contact_email: form.contact_email.value.trim() || null,
             notes: form.notes.value.trim() || null,
             items: Object.entries(items).map(([id, quantity]) => ({product_id: Number(id), quantity})),
           }),

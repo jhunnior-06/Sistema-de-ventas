@@ -1,9 +1,11 @@
 from datetime import datetime
 from decimal import Decimal
+from urllib.parse import quote
 
 from sqlalchemy import (
     Boolean,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     LargeBinary,
@@ -42,6 +44,19 @@ DELIVERY_METHODS = {
     "recojo": "Recojo en tienda",
     "delivery": "Envío a domicilio",
 }
+
+# Empresas de envío más usadas en Perú. El vendedor elige una al despachar.
+# Si es cerca, cliente y vendedor coordinan por WhatsApp; si va en motorizado, el
+# cliente lo sigue en vivo en Google Maps; si va por courier, con su número de guía.
+OWN_DELIVERY = "Motorizado / reparto propio"
+NEARBY_DELIVERY = "Entrega cercana (coordinada por WhatsApp)"
+SHIPPING_CARRIERS = (
+    OWN_DELIVERY, NEARBY_DELIVERY, "Olva Courier", "Shalom", "Serpost", "Marvisur",
+    "Cruz del Sur Cargo", "Urbano", "DHL", "Otra",
+)
+NO_GUIDE_CARRIERS = (OWN_DELIVERY, NEARBY_DELIVERY)
+# Rastreo universal para cuando el vendedor no pega el enlace de la empresa.
+UNIVERSAL_TRACKING_URL = "https://t.17track.net/es#nums={number}"
 
 # Canales de venta.
 CHANNEL_STORE = "tienda"
@@ -101,6 +116,8 @@ class User(Base):
     is_owner: Mapped[bool] = mapped_column(Boolean, default=False)
     store_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     store_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # WhatsApp propio de la tienda: a él escriben sus clientes (solo dígitos, con 51).
+    store_whatsapp: Mapped[str | None] = mapped_column(String(20), nullable=True)
     # Vendedores de caja (rol user): tienda (admin) para la que trabajan.
     store_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
@@ -249,6 +266,7 @@ class Sale(Base):
     delivery_method: Mapped[str | None] = mapped_column(String(20), nullable=True)
     shipping_address: Mapped[str | None] = mapped_column(String(255), nullable=True)
     contact_phone: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    contact_email: Mapped[str | None] = mapped_column(String(160), nullable=True)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Preparado para pasarelas de pago (Culqi, Mercado Pago, Stripe, etc.).
     payment_status: Mapped[str] = mapped_column(String(20), default=PAYMENT_PAID)
@@ -261,6 +279,33 @@ class Sale(Base):
     store: Mapped["User | None"] = relationship(lazy="joined")
     # Comisión de la plataforma por esta venta (fijada al momento de vender).
     commission: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
+    # Rastreo del envío (lo completa la tienda al marcar el pedido "En camino").
+    shipping_carrier: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    tracking_number: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    tracking_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    shipped_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Motorizado propio: comparte su ubicación con un enlace secreto y el cliente lo ve en el mapa.
+    courier_token: Mapped[str | None] = mapped_column(String(48), nullable=True, unique=True, index=True)
+    courier_lat: Mapped[float | None] = mapped_column(Float, nullable=True)
+    courier_lng: Mapped[float | None] = mapped_column(Float, nullable=True)
+    courier_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    events: Mapped[list["OrderEvent"]] = relationship(
+        back_populates="sale", cascade="all, delete-orphan", order_by="OrderEvent.id"
+    )
+
+    @property
+    def live_tracking(self) -> bool:
+        """El cliente ve al motorizado en el mapa mientras el pedido está en camino."""
+        return bool(self.courier_token) and self.status == SALE_SHIPPED
+
+    @property
+    def tracking_link(self) -> str | None:
+        """Enlace para rastrear: el que pegó la tienda o uno universal con el número."""
+        if self.tracking_url:
+            return self.tracking_url
+        if self.tracking_number and self.shipping_carrier not in NO_GUIDE_CARRIERS:
+            return UNIVERSAL_TRACKING_URL.format(number=quote(self.tracking_number))
+        return None
 
     items: Mapped[list["SaleItem"]] = relationship(
         back_populates="sale", cascade="all, delete-orphan"
@@ -298,6 +343,26 @@ class Sale(Base):
     @property
     def item_count(self) -> int:
         return sum(item.quantity for item in self.items)
+
+
+class OrderEvent(Base):
+    """Línea de tiempo del pedido que ve el cliente (estilo marketplace)."""
+
+    __tablename__ = "order_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    sale_id: Mapped[int] = mapped_column(ForeignKey("sales.id", ondelete="CASCADE"), index=True)
+    status: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    sale: Mapped["Sale"] = relationship(back_populates="events")
+
+    @property
+    def label(self) -> str:
+        if self.status == SALE_CANCELLED:
+            return "Pedido anulado"
+        return ORDER_STEP_LABELS.get(self.status, self.status)
 
 
 class SaleItem(Base):

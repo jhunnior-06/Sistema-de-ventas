@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#5b2bff">
+  <meta name="robots" content="noindex">
+  <title>Reparto {{ sale.invoice_number }} · {{ business.name }}</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body class="courier">
+  <main class="courier-card">
+    <p class="eyebrow">{{ sale.store.store_label if sale.store else business.name }} · Reparto</p>
+    <h1>Pedido {{ sale.invoice_number }}</h1>
+    <dl class="dl">
+      <dt>Cliente</dt><dd>{{ sale.customer_name or '—' }}</dd>
+      {% if sale.shipping_address %}<dt>Dirección</dt><dd>{{ sale.shipping_address }} · <a href="https://www.google.com/maps/search/?api=1&query={{ sale.shipping_address|urlencode }}" target="_blank" rel="noopener">Ver en Google Maps</a></dd>{% endif %}
+      {% if sale.contact_phone %}<dt>Celular</dt><dd><a href="tel:{{ sale.contact_phone|replace(' ', '') }}">{{ sale.contact_phone }}</a></dd>{% endif %}
+      <dt>Total</dt><dd>{{ sale.total|currency }}</dd>
+    </dl>
+    {% if sale.status == 'enviada' %}
+    <button id="share-btn" class="btn btn-primary btn-lg btn-block" type="button" data-url="/api/reparto/{{ token }}/ubicacion">{{ icon("truck") }}Compartir mi ubicación</button>
+    <p id="share-msg" class="muted" role="status">El cliente verá tu ubicación en Google Maps mientras esta página esté abierta.</p>
+    {% else %}
+    <p class="alert success">Este pedido ya no está en camino ({{ sale.status_label }}). Ya no se comparte la ubicación.</p>
+    {% endif %}
+  </main>
+  <script src="/static/js/courier.js"></script>
+</body>
+</html>

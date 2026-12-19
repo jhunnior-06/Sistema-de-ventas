@@ -33,6 +33,8 @@
       <li>{{ icon("lock") }}Pago seguro al confirmar tu pedido</li>
       <li>{{ icon("chat") }}Atención directa del vendedor</li>
     </ul>
+    {% set seller_wa = (product.owner.store_whatsapp if product.owner else none) or business.whatsapp %}
+    {% if seller_wa %}<a class="btn btn-whatsapp pdp-wa" href="https://wa.me/{{ seller_wa }}?text={{ ('Hola, me interesa: ' ~ product.name)|urlencode }}" target="_blank" rel="noopener">{{ icon("chat") }}Escribir al vendedor por WhatsApp</a>{% endif %}
     {% if product.stock > 0 %}
     <div class="pdp-buy">
       <div class="qty-picker" data-max="{{ product.stock }}">

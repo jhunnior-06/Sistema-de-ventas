@@ -18,6 +18,7 @@ from app.models import (
     PAYMENT_METHODS,
     PAYMENT_STATUSES,
     SALE_STATUSES,
+    SHIPPING_CARRIERS,
 )
 from app.timeutils import to_local
 
@@ -95,6 +96,7 @@ templates.env.globals.update(
     business=business, role_labels=ROLE_LABELS, payment_methods=PAYMENT_METHODS,
     sale_statuses=SALE_STATUSES, movement_types=MOVEMENT_TYPES, order_flow=ORDER_FLOW,
     order_step_labels=ORDER_STEP_LABELS, delivery_methods=DELIVERY_METHODS,
+    shipping_carriers=SHIPPING_CARRIERS,
     payment_statuses=PAYMENT_STATUSES, icon=icon, category_icon=category_icon,
 )
 

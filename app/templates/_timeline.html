@@ -1,0 +1,8 @@
+<ol class="timeline">
+  {% for e in sale.events|reverse %}
+  <li class="{% if loop.first %}latest{% endif %}{% if e.status == 'anulada' %} cancelled{% endif %}">
+    <b>{{ e.label }}</b>{% if e.note %}<span>{{ e.note }}</span>{% endif %}
+    <small class="muted">{{ e.created_at|localdt }}</small>
+  </li>
+  {% endfor %}
+</ol>

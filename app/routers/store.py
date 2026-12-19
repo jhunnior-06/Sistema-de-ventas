@@ -1,4 +1,5 @@
 """Tienda pública: catálogo, producto, reseñas, carrito, checkout y pedidos del cliente."""
+import re
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
@@ -49,6 +50,9 @@ from app.web import (
 )
 
 router = APIRouter()
+
+EMAIL_RE = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
+MIN_PHONE_DIGITS = 7
 
 STORE_SORTS = {
     "relevancia": "Más relevantes",
@@ -342,11 +346,15 @@ def create_customer_purchase(request: Request, payload: SaleCreate, db: Session 
     phone = clean(payload.contact_phone)
     if delivery == "delivery" and not address:
         raise HTTPException(400, "Ingresa la dirección de entrega.")
-    if not phone:
-        raise HTTPException(400, "Ingresa un teléfono de contacto.")
+    email = (clean(payload.contact_email) or "").lower()
+    if not phone or len(re.sub(r"\D", "", phone)) < MIN_PHONE_DIGITS:
+        raise HTTPException(400, "Ingresa tu número de celular para que el vendedor te contacte.")
+    if not EMAIL_RE.fullmatch(email):
+        raise HTTPException(400, "Ingresa un correo electrónico válido para que el vendedor te contacte.")
     customer = customer_profile(db, current_user)
     # Guarda los datos de entrega para la próxima compra.
     customer.phone = phone
+    customer.email = email
     if address:
         customer.address = address
     try:
@@ -362,7 +370,7 @@ def create_customer_purchase(request: Request, payload: SaleCreate, db: Session 
             customer_name=current_user.display_name, customer_id=customer.id,
             payment_method="Pedido web", discount=Decimal("0"), notes=payload.notes,
             delivery_method=delivery, shipping_address=address if delivery == "delivery" else None,
-            contact_phone=phone, items=lines,
+            contact_phone=phone, contact_email=email, items=lines,
         )
         try:
             sale = create_sale(db, order, "Compra web", channel=CHANNEL_WEB, status=SALE_PENDING,
