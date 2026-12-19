@@ -17,6 +17,27 @@
     const district = form.querySelector("[data-district]");
     const other = form.querySelector("[data-district-other]");
     const data = await ubigeo;
+    const country = form.querySelector("[data-country]");
+    const peru = form.querySelector("[data-peru]");
+    const abroad = form.querySelector("[data-abroad]");
+    const phoneCountry = form.querySelector("[data-phone-country]");
+    // Primero el país: Perú usa el ubigeo; otros países, sus propias divisiones.
+    const syncCountry = (fromUser) => {
+      const option = country.selectedOptions[0];
+      const isPeru = country.value === "PE";
+      peru.hidden = !isPeru;
+      abroad.hidden = isPeru;
+      peru.querySelectorAll("select, input").forEach(el => { el.disabled = !isPeru || (el.matches("[data-province], [data-district]") && el.options.length <= 1); });
+      abroad.querySelectorAll("input").forEach(el => { el.disabled = isPeru; });
+      abroad.querySelector("[data-label-region]").textContent = option.dataset.region;
+      abroad.querySelector("[data-label-city]").textContent = option.dataset.city;
+      abroad.querySelector("[data-label-locality]").textContent = option.dataset.locality;
+      abroad.querySelector("[data-locality-field]").hidden = !option.dataset.locality;
+      abroad.querySelector("[data-label-postal]").textContent = option.dataset.postal || "Código postal";
+      // El código del celular sigue al país elegido (se puede cambiar).
+      if (fromUser && phoneCountry) phoneCountry.value = country.value;
+    };
+    country.addEventListener("change", () => syncCountry(true));
 
     const fillDistricts = current => {
       const values = data[department.value]?.[province.value] || [];
@@ -45,6 +66,7 @@
     province.addEventListener("change", () => fillDistricts(""));
     district.addEventListener("change", syncOther);
     fillProvinces(province.dataset.value, district.dataset.value);
+    syncCountry(false);
 
     const pick = form.querySelector("[data-map-pick]");
     const message = pick.querySelector("[data-map-msg]");

@@ -1,4 +1,5 @@
 {% extends "store_base.html" %}
+{% from "_macros.html" import phone_field %}
 {% block title %}Mi cuenta · {{ business.name }}{% endblock %}
 {% block content %}
 <h1 class="page-title">{{ icon("settings") }}Mi cuenta</h1>
@@ -6,7 +7,7 @@
   <form class="card form" method="post" action="/cuenta/datos">
     <h2>Mis datos</h2>
     <label>Nombre completo<input name="display_name" value="{{ current_user.display_name }}" required maxlength="160"></label>
-    <div class="grid-2"><label>DNI / RUC<input name="document" value="{{ customer.document or '' }}" maxlength="20"></label><label>Teléfono<input name="phone" value="{{ customer.phone or '' }}" maxlength="30"></label></div>
+    <div class="grid-2"><label>DNI / RUC<input name="document" value="{{ customer.document or '' }}" maxlength="20"></label>{{ phone_field("Celular", "phone", customer.phone or "", required=false) }}</div>
     <label>Correo<input name="email" type="email" value="{{ customer.email or '' }}" maxlength="160"></label>
     <a class="btn btn-outline" href="/mis-direcciones">{{ icon("pin") }}Mis direcciones de entrega</a>
     <button class="btn btn-primary" type="submit">Guardar datos</button>

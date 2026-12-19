@@ -62,6 +62,7 @@ NEW_COLUMNS: dict[str, dict[str, str]] = {
     },
     "customer_addresses": {
         "country": "VARCHAR(40) NOT NULL DEFAULT 'Perú'",
+        "postal_code": "VARCHAR(20)",
     },
     "customers": {
         "store_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",

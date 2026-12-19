@@ -64,7 +64,7 @@
       {% if sale.recipient_name %}<dt>Recibe</dt><dd>{{ sale.recipient_name }}</dd>{% endif %}
       {% if sale.shipping_lat is not none %}<dt>Mapa</dt><dd><a href="https://www.google.com/maps/search/?api=1&query={{ sale.shipping_lat }},{{ sale.shipping_lng }}" target="_blank" rel="noopener">Ver punto de entrega en Google Maps</a></dd>{% endif %}
       {% if sale.contact_email %}<dt>Correo</dt><dd><a href="mailto:{{ sale.contact_email }}?subject={{ ('Tu pedido ' ~ sale.invoice_number)|urlencode }}">{{ sale.contact_email }}</a></dd>{% endif %}
-      {% if sale.contact_phone %}<dt>Teléfono</dt><dd>{{ sale.contact_phone }}{% set wa = sale.contact_phone|replace(' ', '')|replace('+', '') %} · <a href="https://wa.me/{{ wa if wa|length > 9 else '51' ~ wa }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</dd>
+      {% if sale.contact_phone %}<dt>Teléfono</dt><dd>{{ sale.contact_phone }} · <a href="https://wa.me/{{ sale.contact_phone|wa }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}</dd>
       {% if sale.notes %}<dt>Nota</dt><dd>{{ sale.notes }}</dd>{% endif %}
       {% if sale.status == 'anulada' %}<dt>Anulada</dt><dd>{{ sale.cancelled_at|localdt }}{% if sale.cancel_reason %} · {{ sale.cancel_reason }}{% endif %}</dd>{% endif %}
     </dl>

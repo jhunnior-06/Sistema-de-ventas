@@ -1,4 +1,5 @@
 {% extends "auth_base.html" %}
+{% from "_macros.html" import phone_field %}
 {% block title %}Abre tu tienda · {{ business.name }}{% endblock %}
 {% block art %}<h2>Vende en<br>{{ business.name }}</h2><p>Abrir tu tienda es gratis. Cargas tus productos, recibes pedidos de todo el catálogo y gestionas tus ventas desde tu propio panel.</p>{% endblock %}
 {% block content %}
@@ -6,7 +7,7 @@
 <p class="muted">Gratis. Revisamos tu solicitud y, apenas la aprobemos, tus productos aparecen en la tienda.</p>
 <form class="form" method="post" action="/abrir-tienda">
   <label>Nombre de la tienda<input name="store_name" required maxlength="120" placeholder="Ej. Moda Quispe"></label>
-  <label>WhatsApp de la tienda<input name="store_whatsapp" required maxlength="20" inputmode="tel" placeholder="987 654 321"></label>
+  {{ phone_field("WhatsApp de la tienda", "store_whatsapp") }}
   <label>Tu nombre<input name="display_name" required maxlength="160" autocomplete="name" placeholder="Ej. María Quispe"></label>
   <label>Usuario<input name="username" required minlength="3" maxlength="60" autocomplete="username" placeholder="modaquispe" pattern="[A-Za-z0-9._]+" title="Letras, números, punto o guion bajo"></label>
   <label>Contraseña<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>

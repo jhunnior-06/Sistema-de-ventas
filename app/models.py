@@ -178,6 +178,7 @@ class CustomerAddress(Base):
     street: Mapped[str] = mapped_column(String(200))
     apartment: Mapped[str | None] = mapped_column(String(100), nullable=True)
     reference: Mapped[str] = mapped_column(String(255))
+    postal_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
     lat: Mapped[float | None] = mapped_column(Float, nullable=True)
     lng: Mapped[float | None] = mapped_column(Float, nullable=True)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
@@ -186,7 +187,8 @@ class CustomerAddress(Base):
     @property
     def full_text(self) -> str:
         """Dirección completa en una línea (se copia al pedido)."""
-        parts = [self.street, self.apartment, self.district, self.province, self.department, self.country]
+        parts = [self.street, self.apartment, self.district, self.province, self.department,
+                 self.postal_code, self.country]
         text_value = ", ".join(p for p in parts if p)
         return f"{text_value}. Ref.: {self.reference}" if self.reference else text_value
 
