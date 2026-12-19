@@ -10,6 +10,7 @@
   <meta name="theme-color" content="#14112b">
   <title>{% block title %}Panel{% endblock %} · {{ business.name }}</title>
   <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+  {% include "_pwa_head.html" %}
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
   <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
 </head>
