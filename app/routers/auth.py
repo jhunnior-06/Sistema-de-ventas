@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.business import MIN_WHATSAPP_DIGITS, business, normalize_whatsapp
+from app.business import business
 from app.database import get_db
 from app.deps import (
     customer_profile,
@@ -14,6 +14,7 @@ from app.deps import (
     login_redirect,
     session_user,
 )
+from app.geo import parse_phone, whatsapp_digits
 from app.models import (
     Customer,
     User,
@@ -83,9 +84,14 @@ def customer_register_page(request: Request):
 @router.post("/registro")
 def customer_register(
     request: Request, display_name: str = Form(...), username: str = Form(...), password: str = Form(...),
-    phone: str | None = Form(None), next: str | None = Form(None), db: Session = Depends(get_db),
+    phone: str | None = Form(None), phone_country: str | None = Form(None),
+    next: str | None = Form(None), db: Session = Depends(get_db),
 ):
     username = username.strip().lower()
+    try:
+        phone_value = parse_phone(phone_country, phone) if clean(phone) else None
+    except ValueError as error:
+        return redirect("/registro", error=str(error))
     if not valid_username(username):
         return redirect("/registro", error="El usuario solo admite letras, números, punto o guion bajo")
     if len(password) < 8:
@@ -96,7 +102,7 @@ def customer_register(
                 password_hash=hash_password(password), role="customer", last_login_at=utcnow())
     db.add(user)
     db.flush()
-    db.add(Customer(name=user.display_name, phone=clean(phone), user_id=user.id))
+    db.add(Customer(name=user.display_name, phone=phone_value, user_id=user.id))
     db.commit()
     request.session.clear()
     request.session["user_id"] = user.id
@@ -124,22 +130,30 @@ def account_update(
     request: Request, display_name: str = Form(...), phone: str | None = Form(None),
     email: str | None = Form(None), document: str | None = Form(None),
     address: str | None = Form(None), store_name: str | None = Form(None),
-    store_whatsapp: str | None = Form(None), db: Session = Depends(get_db),
+    store_whatsapp: str | None = Form(None), store_whatsapp_country: str | None = Form(None),
+    phone_country: str | None = Form(None), db: Session = Depends(get_db),
 ):
     user = session_user(request, db)
     if not user:
         return login_redirect()
     user.display_name = display_name.strip()[:160] or user.display_name
     if user.role == "admin":
-        whatsapp = normalize_whatsapp(store_whatsapp)
-        if whatsapp and len(whatsapp) < MIN_WHATSAPP_DIGITS:
-            return redirect("/cuenta", error="El número de WhatsApp no es válido")
+        whatsapp = None
+        if clean(store_whatsapp):
+            try:
+                whatsapp = whatsapp_digits(parse_phone(store_whatsapp_country, store_whatsapp))
+            except ValueError as error:
+                return redirect("/cuenta", error=f"WhatsApp de la tienda: {error}")
         user.store_name = (clean(store_name) or "")[:120] or user.store_name
-        user.store_whatsapp = whatsapp or None
+        user.store_whatsapp = whatsapp
     if user.role == "customer":
         customer = customer_profile(db, user)
         customer.name = user.display_name
-        customer.phone, customer.email = clean(phone), clean(email)
+        try:
+            customer.phone = parse_phone(phone_country, phone) if clean(phone) else None
+        except ValueError as error:
+            return redirect("/cuenta", error=str(error))
+        customer.email = clean(email)
         customer.document = clean(document)
         if address is not None:
             customer.address = clean(address)

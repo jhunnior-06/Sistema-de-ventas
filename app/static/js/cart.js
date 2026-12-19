@@ -30,6 +30,7 @@
 
   // Productos que el cliente desmarcó (siguen en el carrito, pero no se compran ahora).
   const OFF_KEY = "vf_cart_off";
+  const openDetails = new Set();  // Detalles abiertos: se mantienen al cambiar cantidades.
   const offIds = () => new Set(JSON.parse(localStorage.getItem(OFF_KEY) || "[]").map(String));
   const saveOff = set => localStorage.setItem(OFF_KEY, JSON.stringify([...set]));
   const selectedItems = () => {
@@ -47,6 +48,21 @@
           <a href="/producto/${p.id}" class="cart-item-name">${esc(p.name)}</a>
           <small class="muted">${[p.category, p.code ? `Cód. ${p.code}` : ""].filter(Boolean).map(esc).join(" · ")}</small>
           ${p.description ? `<small class="cart-item-desc">${esc(p.description)}</small>` : ""}
+          <details class="cart-detail" data-detail="${p.id}" ${openDetails.has(String(p.id)) ? "open" : ""}>
+            <summary>Ver detalle del producto</summary>
+            <div class="cart-detail-body">
+              ${p.description ? `<p>${esc(p.description)}</p>` : ""}
+              <dl>
+                ${p.store_name ? `<dt>Tienda</dt><dd>${esc(p.store_name)}</dd>` : ""}
+                ${p.category ? `<dt>Categoría</dt><dd>${esc(p.category)}</dd>` : ""}
+                ${p.code ? `<dt>Código</dt><dd>${esc(p.code)}</dd>` : ""}
+                <dt>Precio</dt><dd>${VF.currency(p.price)}${p.has_offer ? ` (antes ${VF.currency(p.sale_price)}, -${p.discount_percent}%)` : ""}</dd>
+                <dt>Disponibles</dt><dd>${p.stock} uds.</dd>
+                <dt>Entrega</dt><dd>Envío a domicilio o recojo, coordinado por la tienda</dd>
+              </dl>
+              <a href="/producto/${p.id}">Ver página completa del producto →</a>
+            </div>
+          </details>
           <div class="cart-item-price"><b>${VF.currency(p.price)}</b>${p.has_offer ? ` <s>${VF.currency(p.sale_price)}</s> <span class="tag tag-hot inline">-${p.discount_percent}%</span>` : ""}</div>
           ${saving > 0.001 ? `<small class="save-note">Ahorras ${VF.currency(saving)}</small>` : ""}
           ${p.stock <= 5 ? `<small class="stock-warn">Quedan ${p.stock}</small>` : `<small class="muted">Disponible: ${p.stock} uds.</small>`}
@@ -107,6 +123,12 @@
     document.getElementById("sum-save").textContent = `− ${VF.currency(saving)}`;
   }
 
+  list.addEventListener("toggle", event => {
+    const detail = event.target.closest?.("[data-detail]");
+    if (!detail) return;
+    if (detail.open) openDetails.add(detail.dataset.detail); else openDetails.delete(detail.dataset.detail);
+  }, true);
+
   list.addEventListener("change", event => {
     const off = offIds();
     const one = event.target.closest("[data-select]");
@@ -162,6 +184,7 @@
             delivery_method: form.delivery_method.value,
             address_id: chosen ? Number(chosen.value) : null,
             contact_phone: form.contact_phone.value.trim() || null,
+            contact_phone_country: form.contact_phone_country.value,
             contact_email: form.contact_email.value.trim() || null,
             notes: form.notes.value.trim() || null,
             items: Object.entries(items).map(([id, quantity]) => ({product_id: Number(id), quantity})),

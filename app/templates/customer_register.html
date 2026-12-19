@@ -1,4 +1,5 @@
 {% extends "auth_base.html" %}
+{% from "_macros.html" import phone_field %}
 {% block title %}Crear cuenta · {{ business.name }}{% endblock %}
 {% block art %}<h2>Crea tu cuenta<br>en segundos</h2><p>Guarda tus datos de entrega, sigue tus pedidos y opina sobre lo que compras.</p>{% endblock %}
 {% block content %}
@@ -9,7 +10,7 @@
   <label>Nombre completo<input name="display_name" required maxlength="160" autocomplete="name" placeholder="Ej. María Quispe"></label>
   <div class="grid-2">
     <label>Usuario<input name="username" required minlength="3" maxlength="60" autocomplete="username" placeholder="maria.quispe" pattern="[A-Za-z0-9._]+" title="Letras, números, punto o guion bajo"></label>
-    <label>Teléfono<input name="phone" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="9XX XXX XXX"></label>
+    {{ phone_field("Celular", "phone", required=false) }}
   </div>
   <label>Contraseña<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
   <button class="btn btn-primary btn-lg btn-block" type="submit">Crear cuenta</button>

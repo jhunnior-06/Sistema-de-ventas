@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import phone_field %}
 {% block title %}Mi cuenta{% endblock %}
 {% block heading %}Mi cuenta{% endblock %}
 {% block content %}
@@ -10,7 +11,7 @@
     {% if current_user.role == 'admin' %}
     <h2>Mi tienda</h2>
     <label>Nombre de la tienda<input name="store_name" value="{{ current_user.store_name or '' }}" maxlength="120" placeholder="{{ current_user.display_name }}"></label>
-    <label>WhatsApp de la tienda<input name="store_whatsapp" value="{{ current_user.store_whatsapp or '' }}" maxlength="20" inputmode="tel" placeholder="987 654 321"></label>
+    {{ phone_field("WhatsApp de la tienda", "store_whatsapp", ("+" ~ current_user.store_whatsapp) if current_user.store_whatsapp else "", required=false) }}
     <p class="muted">Tus clientes te escriben a este número desde tus productos y el seguimiento de sus pedidos.</p>
     {% endif %}
     <button class="btn btn-primary" type="submit">Guardar</button>

@@ -80,3 +80,48 @@ def test_country_department_province_and_district_are_separate(admin):
         assert (address.country, address.district) == ("Perú", "Nuevo Distrito")
         assert address.full_text.endswith("Callao, Callao, Perú. Ref.: Frente al parque Kennedy")
     assert ana.get("/static/data/ubigeo-peru.json").json()["Lima"]["Lima"][0] == "Ancon"
+
+
+def test_foreign_address_uses_its_own_divisions_and_phone_code(admin):
+    ana = new_customer("ana")
+    chile = {"recipient_name": "Ana Soto", "recipient_phone": "912345678", "recipient_phone_country": "CL",
+             "country": "CL", "region": "Región Metropolitana", "city": "Santiago", "locality": "Providencia",
+             "postal_code": "7500000", "street": "Av. Providencia 1234", "reference": "Edificio azul"}
+    response = ana.post("/mis-direcciones", data=chile, follow_redirects=False)
+    assert "error" not in response.headers["location"], response.headers["location"]
+    with SessionLocal() as db:
+        address = db.scalar(select(CustomerAddress))
+        assert (address.country, address.department, address.province, address.district) == (
+            "Chile", "Región Metropolitana", "Santiago", "Providencia")
+        assert address.recipient_phone == "+56 912345678"
+        assert "7500000, Chile" in address.full_text
+    # Un celular con la cantidad de dígitos de otro país se rechaza.
+    response = ana.post("/mis-direcciones", data={**chile, "recipient_phone": "12345"}, follow_redirects=False)
+    assert "error=" in response.headers["location"]
+
+
+def test_phone_rules_by_country():
+    import pytest
+
+    from app.geo import parse_phone, split_phone, whatsapp_digits
+    assert parse_phone("PE", "987 654 321") == "+51 987654321"
+    assert parse_phone("AR", "11 2345 6789") == "+54 1123456789"
+    assert parse_phone(None, "+56 9 1234 5678") == "+56 912345678"
+    assert split_phone("+591 71234567") == ("BO", "71234567")
+    assert whatsapp_digits("+51 987654321") == "51987654321"
+    for country, number in (("PE", "87654321"), ("PE", "187654321"), ("CL", "1234"), ("XX", "+999 123")):
+        with pytest.raises(ValueError):
+            parse_phone(country, number)
+
+
+def test_checkout_accepts_foreign_phone(admin):
+    create_product(admin)
+    ana = new_customer("ana")
+    with SessionLocal() as db:
+        product_id = db.scalar(select(Product.id))
+    response = ana.post("/api/compras", json={
+        "items": [{"product_id": product_id, "quantity": 1}], "delivery_method": "recojo",
+        "contact_phone": "55 1234 5678", "contact_phone_country": "MX", "contact_email": "ana@correo.mx"})
+    assert response.status_code == 200, response.text
+    with SessionLocal() as db:
+        assert db.get(Sale, response.json()["id"]).contact_phone == "+52 5512345678"

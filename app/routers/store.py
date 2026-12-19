@@ -20,6 +20,7 @@ from app.deps import (
     require_customer,
     session_user,
 )
+from app.geo import parse_phone
 from app.images import process_image
 from app.models import (
     CHANNEL_WEB,
@@ -256,7 +257,7 @@ def store_products_api(request: Request, db: Session = Depends(get_db)):
         "icon": category_icon(p.category),
         "price": float(p.price), "sale_price": float(p.sale_price), "has_offer": p.has_offer,
         "discount_percent": p.discount_percent, "stock": p.stock, "code": p.code,
-        "description": (p.description or "")[:120],
+        "description": (p.description or "")[:2000],
         "store_id": p.owner_id, "store_name": p.owner.store_label if p.owner else None,
     } for p in products]
 
@@ -348,7 +349,6 @@ def create_customer_purchase(request: Request, payload: SaleCreate, db: Session 
     if not current_user or current_user.role != "customer":
         raise HTTPException(401, "Inicia sesión como cliente para comprar.")
     delivery = payload.delivery_method if payload.delivery_method in DELIVERY_METHODS else "recojo"
-    phone = clean(payload.contact_phone)
     saved_address = None
     if delivery == "delivery":
         # Como en los marketplaces: el envío va a una dirección detallada guardada.
@@ -358,8 +358,10 @@ def create_customer_purchase(request: Request, payload: SaleCreate, db: Session 
             raise HTTPException(400, "Elige o agrega una dirección de entrega detallada.")
     address = saved_address.full_text if saved_address else None
     email = (clean(payload.contact_email) or "").lower()
-    if not phone or len(re.sub(r"\D", "", phone)) < MIN_PHONE_DIGITS:
-        raise HTTPException(400, "Ingresa tu número de celular para que el vendedor te contacte.")
+    try:
+        phone = parse_phone(payload.contact_phone_country, payload.contact_phone)
+    except ValueError as error:
+        raise HTTPException(400, f"{error} El vendedor te contactará a ese número.") from error
     if not EMAIL_RE.fullmatch(email):
         raise HTTPException(400, "Ingresa un correo electrónico válido para que el vendedor te contacte.")
     customer = customer_profile(db, current_user)

@@ -1,4 +1,5 @@
 {% extends "store_base.html" %}
+{% from "_macros.html" import phone_field %}
 {% block title %}Mis direcciones · {{ business.name }}{% endblock %}
 {% macro address_form(a, action, submit) %}
 <form class="form address-form" method="post" action="{{ action }}" data-address-form>
@@ -6,18 +7,31 @@
   <h3>Quién recibe</h3>
   <div class="grid-2">
     <label>Nombre y apellido *<input name="recipient_name" required maxlength="160" autocomplete="name" value="{{ a.recipient_name if a else current_user.display_name }}"></label>
-    <label>Celular *<input name="recipient_phone" required maxlength="30" inputmode="tel" autocomplete="tel" placeholder="9XX XXX XXX" value="{{ a.recipient_phone if a else '' }}"></label>
+    {{ phone_field("Celular", "recipient_phone", a.recipient_phone if a else "") }}
   </div>
   <h3>Dirección</h3>
-  <div class="grid-2">
-    <label>País *<select name="country" required>{% for c in countries %}<option {% if a and a.country == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
-    <label>Departamento *<select name="department" required data-department><option value="">Elige el departamento</option>{% for d in departments %}<option {% if a and a.department == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+  {% set current_country = (a.country if a else "Perú") %}
+  <label>País *<select name="country" required data-country>{% for c in countries %}<option value="{{ c.code }}" data-region="{{ c.region }}" data-city="{{ c.city }}" data-locality="{{ c.locality }}" data-postal="{{ c.postal }}" {% if c.name == current_country %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></label>
+  {# Perú: ubigeo en desplegables. #}
+  <div data-peru>
+    <div class="grid-3">
+      <label>Departamento *<select name="department" required data-department><option value="">Elige el departamento</option>{% for d in departments %}<option {% if a and a.department == d %}selected{% endif %}>{{ d }}</option>{% endfor %}</select></label>
+      <label>Provincia *<select name="province" required data-province data-value="{{ a.province if a else '' }}" disabled><option value="">Primero elige el departamento</option></select></label>
+      <label>Distrito *<select name="district" required data-district data-value="{{ a.district if a else '' }}" disabled><option value="">Primero elige la provincia</option></select></label>
+    </div>
+    <label data-district-other hidden>Escribe tu distrito *<input name="district_other" maxlength="80"></label>
   </div>
-  <div class="grid-2">
-    <label>Provincia *<select name="province" required data-province data-value="{{ a.province if a else '' }}" disabled><option value="">Primero elige el departamento</option></select></label>
-    <label>Distrito *<select name="district" required data-district data-value="{{ a.district if a else '' }}" disabled><option value="">Primero elige la provincia</option></select></label>
+  {# Otros países: sus propias divisiones. #}
+  <div data-abroad hidden>
+    <div class="grid-2">
+      <label><span><span data-label-region>Estado / región</span> *</span><input name="region" required maxlength="40" value="{{ a.department if a and a.country != 'Perú' else '' }}" disabled></label>
+      <label><span><span data-label-city>Ciudad</span> *</span><input name="city" required maxlength="80" value="{{ a.province if a and a.country != 'Perú' else '' }}" disabled></label>
+    </div>
+    <div class="grid-2">
+      <label data-locality-field><span><span data-label-locality>Barrio</span> (opcional)</span><input name="locality" maxlength="80" value="{{ a.district if a and a.country != 'Perú' else '' }}" disabled></label>
+      <label data-postal-field><span><span data-label-postal>Código postal</span> (opcional)</span><input name="postal_code" maxlength="20" value="{{ a.postal_code or '' if a else '' }}" disabled></label>
+    </div>
   </div>
-  <label data-district-other hidden>Escribe tu distrito *<input name="district_other" maxlength="80"></label>
   <label>Calle / avenida y número *<input name="street" required maxlength="200" placeholder="Av. Arequipa 1234" value="{{ a.street if a else '' }}"></label>
   <div class="grid-2">
     <label>Piso, depto, interior o lote (opcional)<input name="apartment" maxlength="100" placeholder="Dpto. 502, Torre B" value="{{ a.apartment or '' if a else '' }}"></label>
@@ -41,10 +55,10 @@
 <section class="address-grid">
   {% for a in addresses %}
   <article class="card address-card {% if a.is_default %}is-default{% endif %}">
-    <div class="address-head"><b>{{ a.label }}</b>{% if a.is_default %}<span class="tag">Principal</span>{% endif %}</div>
+    <div class="address-head"><b>{{ a.label }}</b>{% if a.is_default %}<span class="addr-tag">Principal</span>{% endif %}</div>
     <p><b>{{ a.recipient_name }}</b> · {{ a.recipient_phone }}</p>
     <p>{{ a.street }}{% if a.apartment %}, {{ a.apartment }}{% endif %}</p>
-    <p>{{ a.district }}, {{ a.province }}, {{ a.department }}, {{ a.country }}</p>
+    <p>{{ [a.district, a.province, a.department, a.postal_code, a.country]|select|join(", ") }}</p>
     <p class="muted">Ref.: {{ a.reference }}</p>
     {% if a.lat is not none %}<p class="muted">{{ icon("pin") }} Ubicación marcada en el mapa</p>{% endif %}
     <div class="address-actions">

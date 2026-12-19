@@ -1,4 +1,5 @@
 {% extends "store_base.html" %}
+{% from "_macros.html" import phone_field %}
 {% block title %}Carrito · {{ business.name }}{% endblock %}
 {% block content %}
 <h1 class="page-title">{{ icon("cart") }}Tu carrito</h1>
@@ -33,7 +34,7 @@
         <a class="btn btn-outline btn-sm" href="/mis-direcciones?next=/carrito">{{ icon("plus") }}{{ 'Agregar otra dirección' if addresses else 'Agregar dirección' }}</a>
       </fieldset>
       <div class="grid-2">
-        <label>Celular / WhatsApp<input name="contact_phone" maxlength="30" value="{{ customer.phone or '' }}" placeholder="9XX XXX XXX" required inputmode="tel" autocomplete="tel"></label>
+        {{ phone_field("Celular / WhatsApp", "contact_phone", customer.phone or "") }}
         <label>Correo electrónico<input name="contact_email" type="email" maxlength="160" value="{{ customer.email or '' }}" placeholder="tucorreo@gmail.com" required autocomplete="email"></label>
       </div>
       <small class="muted">El vendedor te escribirá a este celular o correo para coordinar tu pedido.</small>

@@ -425,3 +425,11 @@ a.perk:hover::after { transform: translateX(3px); color: var(--primary); }
 .checkout-form .address-choice legend { margin-bottom: 6px; }
 .checkout-form .address-choice label { display: flex; flex-direction: row; align-items: flex-start; text-align: left; }
 .checkout-form .address-choice label span { flex: 1; }
+.addr-tag { background: #efe9ff; color: #5b2bff; font-size: .75rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.cart-detail summary { cursor: pointer; color: #5b2bff; font-weight: 700; font-size: .82rem; margin-top: 2px; }
+.cart-detail-body { margin-top: 8px; padding: 12px 14px; background: #f8f6ff; border-radius: 12px; font-size: .85rem; display: grid; gap: 8px; }
+.cart-detail-body p { margin: 0; white-space: pre-line; }
+.cart-detail-body dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
+.cart-detail-body dt { color: var(--muted); }
+.cart-detail-body dd { margin: 0; font-weight: 600; }
+.cart-detail[open] ~ .cart-item-desc, .cart-item-info:has(.cart-detail[open]) .cart-item-desc { display: none; }

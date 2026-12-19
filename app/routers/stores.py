@@ -11,9 +11,10 @@ from fastapi.responses import HTMLResponse
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.business import MIN_WHATSAPP_DIGITS, business, normalize_whatsapp
+from app.business import business
 from app.database import get_db
 from app.deps import home_for, require_owner, session_user
+from app.geo import parse_phone, whatsapp_digits
 from app.models import (
     SALE_CANCELLED,
     STORE_APPROVED,
@@ -43,15 +44,16 @@ def open_store_page(request: Request, db: Session = Depends(get_db)):
 def open_store(
     request: Request, store_name: str = Form(...), display_name: str = Form(...),
     username: str = Form(...), password: str = Form(...), store_whatsapp: str = Form(""),
-    db: Session = Depends(get_db),
+    store_whatsapp_country: str | None = Form(None), db: Session = Depends(get_db),
 ):
     username = username.strip().lower()
     store_name = (clean(store_name) or "")[:120]
     if not store_name:
         return redirect("/abrir-tienda", error="Escribe el nombre de tu tienda")
-    whatsapp = normalize_whatsapp(store_whatsapp)
-    if len(whatsapp) < MIN_WHATSAPP_DIGITS:
-        return redirect("/abrir-tienda", error="Ingresa el WhatsApp de tu tienda para que tus clientes te escriban")
+    try:
+        whatsapp = whatsapp_digits(parse_phone(store_whatsapp_country, store_whatsapp))
+    except ValueError as error:
+        return redirect("/abrir-tienda", error=f"WhatsApp de la tienda: {error}")
     if not valid_username(username):
         return redirect("/abrir-tienda", error="El usuario solo admite letras, números, punto o guion bajo")
     if len(password) < 8:

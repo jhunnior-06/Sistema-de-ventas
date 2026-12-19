@@ -18,6 +18,7 @@ class SaleCreate(BaseModel):
     shipping_address: str | None = Field(default=None, max_length=255)
     contact_phone: str | None = Field(default=None, max_length=30)
     contact_email: str | None = Field(default=None, max_length=160)
+    contact_phone_country: str | None = Field(default=None, max_length=2)
     address_id: int | None = None
     items: list[SaleLine] = Field(min_length=1)
 
