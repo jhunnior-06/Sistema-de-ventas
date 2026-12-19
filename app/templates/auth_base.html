@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#5b2bff">
   <title>{% block title %}{{ business.name }}{% endblock %}</title>
   <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+  {% include "_pwa_head.html" %}
   <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body class="auth {% block bodyclass %}{% endblock %}">

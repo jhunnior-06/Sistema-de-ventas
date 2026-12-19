@@ -20,6 +20,7 @@ from app.routers import (
     customers,
     dashboard,
     products,
+    pwa,
     reports,
     sales,
     settings,
@@ -131,7 +132,7 @@ async def cache_headers(request: Request, call_next):
         response.headers["Cache-Control"] = "no-store"
     return response
 
-for module in (addresses, auth, courier, dashboard, products, customers, users, sales, reports, store, stores, settings):
+for module in (addresses, auth, courier, dashboard, products, pwa, customers, users, sales, reports, store, stores, settings):
     app.include_router(module.router)
 
 
