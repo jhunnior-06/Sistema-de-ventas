@@ -101,3 +101,57 @@ def test_rating_is_separate_from_favorites(admin):
     # Marcar favorito no crea una calificación, y el formulario no trae estrellas marcadas.
     assert "Sin calificaciones" in page
     assert 'name="rating" value="5" required>' in page and "checked" not in page.split('class="star-input"')[1][:600]
+
+
+def png_bytes(color=(200, 30, 90)) -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+    buffer = BytesIO()
+    Image.new("RGB", (40, 30), color).save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+def test_review_with_photos_and_comment(admin):
+    from app.models import Review, ReviewPhoto
+
+    create_product(admin, name="Polo")
+    polo = product_id("Polo")
+    maria = customer("maria")
+    files = [("photos", (f"f{i}.png", png_bytes(), "image/png")) for i in range(2)]
+    response = maria.post(f"/producto/{polo}/resena", data={"rating": "4", "comment": "Buena tela"},
+                          files=files, follow_redirects=False)
+    assert response.status_code == 303 and "error" not in response.headers["location"]
+    with SessionLocal() as db:
+        photo_ids = db.scalars(select(ReviewPhoto.id)).all()
+    assert len(photo_ids) == 2
+    photo = maria.get(f"/imagenes/resenas/{photo_ids[0]}")
+    assert photo.status_code == 200 and photo.headers["content-type"] == "image/webp"
+    page = TestClient(app).get(f"/producto/{polo}").text
+    assert "Fotos de clientes" in page and "Buena tela" in page and "Con fotos (1)" in page
+
+    # Al borrar la reseña se borran sus fotos.
+    with SessionLocal() as db:
+        review_id = db.scalar(select(Review.id))
+    admin.post(f"/resenas/{review_id}/eliminar", follow_redirects=False)
+    with SessionLocal() as db:
+        assert not db.scalars(select(ReviewPhoto)).all()
+
+
+def test_review_photos_are_limited_and_validated(admin):
+    from app.models import Review
+
+    create_product(admin, name="Polo")
+    polo = product_id("Polo")
+    maria = customer("maria")
+    too_many = [("photos", (f"f{i}.png", png_bytes(), "image/png")) for i in range(6)]
+    response = maria.post(f"/producto/{polo}/resena", data={"rating": "5"}, files=too_many, follow_redirects=False)
+    assert "error" in response.headers["location"]
+    bad = [("photos", ("x.png", b"no es imagen", "image/png"))]
+    response = maria.post(f"/producto/{polo}/resena", data={"rating": "5"}, files=bad, follow_redirects=False)
+    assert "error" in response.headers["location"]
+    with SessionLocal() as db:
+        assert not db.scalars(select(Review)).all()
+    # Sin fotos también se puede opinar.
+    response = maria.post(f"/producto/{polo}/resena", data={"rating": "5"}, follow_redirects=False)
+    assert "error" not in response.headers["location"]

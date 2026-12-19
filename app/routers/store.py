@@ -1,8 +1,8 @@
 """Tienda pública: catálogo, producto, reseñas, carrito, checkout y pedidos del cliente."""
 from decimal import Decimal
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -16,6 +16,7 @@ from app.deps import (
     require_customer,
     session_user,
 )
+from app.images import process_image
 from app.models import (
     CHANNEL_WEB,
     DELIVERY_METHODS,
@@ -26,6 +27,7 @@ from app.models import (
     Favorite,
     Product,
     Review,
+    ReviewPhoto,
     Sale,
     SaleItem,
     User,
@@ -138,7 +140,10 @@ def product_detail(product_id: int, request: Request, db: Session = Depends(get_
     if not product or not product.active:
         raise HTTPException(404, "Producto no encontrado")
     reviews = db.scalars(select(Review).where(Review.product_id == product_id)
+                         .options(selectinload(Review.photos))
                          .order_by(Review.created_at.desc())).all()
+    # Galería "Fotos de clientes" (como en los marketplaces), con su reseña.
+    review_photos = [(photo, review) for review in reviews for photo in review.photos]
     ratings, sold = rating_map(db), sold_map(db)
     related_query = select(Product).where(Product.active.is_(True), Product.stock > 0,
                                           Product.id != product_id)
@@ -151,6 +156,7 @@ def product_detail(product_id: int, request: Request, db: Session = Depends(get_
         request, "product_detail.html", current_user=current_user, product=product,
         reviews=reviews, rating=ratings.get(product.id, (0, 0)), sold=sold.get(product.id, 0),
         related=related, ratings=ratings, distribution=distribution, categories=store_categories(db),
+        review_photos=review_photos, max_review_photos=MAX_REVIEW_PHOTOS,
         can_review=bool(current_user and current_user.role == "customer" and not already_reviewed),
     )
 
@@ -166,10 +172,13 @@ def customer_bought(db: Session, user: User, product_id: int) -> bool:
     ))
 
 
+MAX_REVIEW_PHOTOS = 5
+
+
 @router.post("/producto/{product_id}/resena")
 def add_review(
     product_id: int, request: Request, rating: int = Form(...), comment: str | None = Form(None),
-    db: Session = Depends(get_db),
+    photos: list[UploadFile] = File(default=[]), db: Session = Depends(get_db),
 ):
     current_user = require_customer(request, db)
     product = db.get(Product, product_id)
@@ -179,11 +188,29 @@ def add_review(
         return redirect(f"/producto/{product_id}#resenas", error="Elige de 1 a 5 estrellas")
     if db.scalar(select(Review).where(Review.product_id == product_id, Review.user_id == current_user.id)):
         return redirect(f"/producto/{product_id}#resenas", error="Ya calificaste este producto")
+    uploads = [p for p in photos if p.filename]
+    if len(uploads) > MAX_REVIEW_PHOTOS:
+        return redirect(f"/producto/{product_id}#resenas", error=f"Puedes subir hasta {MAX_REVIEW_PHOTOS} fotos")
+    try:
+        images = [process_image(upload.file.read()) for upload in uploads]
+    except ValueError as error:
+        return redirect(f"/producto/{product_id}#resenas", error=str(error))
     db.add(Review(product_id=product_id, user_id=current_user.id, author_name=current_user.display_name,
                   rating=rating, comment=(clean(comment) or "")[:1000] or None,
-                  verified=customer_bought(db, current_user, product_id)))
+                  verified=customer_bought(db, current_user, product_id),
+                  photos=[ReviewPhoto(data=data) for data in images]))
     db.commit()
     return redirect(f"/producto/{product_id}#resenas", ok="¡Gracias por tu opinión!")
+
+
+@router.get("/imagenes/resenas/{photo_id}")
+def review_photo(photo_id: int, db: Session = Depends(get_db)):
+    """Foto de una reseña (pública, como la reseña)."""
+    photo = db.get(ReviewPhoto, photo_id)
+    if not photo:
+        raise HTTPException(404, "Imagen no encontrada")
+    return Response(photo.data, media_type=photo.content_type,
+                    headers={"Cache-Control": "public, max-age=31536000, immutable"})
 
 
 @router.post("/resenas/{review_id}/eliminar")

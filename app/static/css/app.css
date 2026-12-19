@@ -166,7 +166,7 @@ tfoot .grand td { font-size: 1.1rem; font-weight: 800; color: var(--ink); }
 .pimg.mini .pimg-ph .ic { width: 100%; height: 100%; stroke-width: 2; }
 
 /* --- Estrellas --- */
-.stars { position: relative; display: inline-block; font-size: .85rem; line-height: 1; letter-spacing: 1px; vertical-align: middle; }
+.stars { position: relative; display: inline-block; width: max-content; font-size: .85rem; line-height: 1; letter-spacing: 1px; vertical-align: middle; }
 .stars.lg { font-size: 1.15rem; }
 .stars-bg { color: #e2e0ee; }
 .stars-fill { position: absolute; inset: 0 auto 0 0; width: calc(var(--rating) / 5 * 100%); overflow: hidden; color: var(--gold); white-space: nowrap; }

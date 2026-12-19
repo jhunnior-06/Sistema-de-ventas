@@ -12,7 +12,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
 
 from app.database import Base
 from app.timeutils import utcnow
@@ -300,6 +300,24 @@ class Review(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     product: Mapped["Product"] = relationship(back_populates="reviews")
+    photos: Mapped[list["ReviewPhoto"]] = relationship(
+        back_populates="review", cascade="all, delete-orphan", order_by="ReviewPhoto.id"
+    )
+
+
+class ReviewPhoto(Base):
+    """Foto que el cliente adjunta a su opinión (WEBP comprimido, en la BD)."""
+
+    __tablename__ = "review_photos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    review_id: Mapped[int] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), index=True)
+    content_type: Mapped[str] = mapped_column(String(40), default="image/webp")
+    # Diferida: al listar reseñas no se cargan los bytes de las fotos.
+    data: Mapped[bytes] = deferred(mapped_column(LargeBinary))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    review: Mapped[Review] = relationship(back_populates="photos")
 
 
 class Favorite(Base):
