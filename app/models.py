@@ -69,6 +69,16 @@ MOVEMENT_TYPES = {
 }
 
 
+# Estado de la tienda de cada administrador (vendedor del marketplace).
+STORE_PENDING = "pendiente"
+STORE_APPROVED = "aprobada"
+STORE_SUSPENDED = "suspendida"
+STORE_STATUSES = {
+    STORE_PENDING: "En revisión",
+    STORE_APPROVED: "Aprobada",
+    STORE_SUSPENDED: "Suspendida",
+}
+
 # Motivos de desactivación de una cuenta.
 DISABLED_INACTIVITY = "inactividad"
 DISABLED_BY_ADMIN = "admin"
@@ -87,9 +97,32 @@ class User(Base):
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # Por qué está desactivada: "inactividad" (se reactiva sola si es cliente) o "admin".
     disabled_reason: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Marketplace: cada admin es una tienda. El dueño de la plataforma ve todas y las aprueba.
+    is_owner: Mapped[bool] = mapped_column(Boolean, default=False)
+    store_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    store_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # Vendedores de caja (rol user): tienda (admin) para la que trabajan.
+    store_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
 
-    customer: Mapped["Customer | None"] = relationship(back_populates="user", uselist=False)
+    customer: Mapped["Customer | None"] = relationship(
+        back_populates="user", uselist=False, foreign_keys="Customer.user_id"
+    )
 
+
+    @property
+    def store_label(self) -> str:
+        return self.store_name or self.display_name
+
+    @property
+    def store_status_label(self) -> str:
+        return STORE_STATUSES.get(self.store_status or STORE_APPROVED, self.store_status)
+
+    @property
+    def store_can_sell(self) -> bool:
+        """Una tienda vende solo cuando el dueño de la plataforma la aprobó."""
+        return (self.store_status or STORE_APPROVED) == STORE_APPROVED
 
     @property
     def reactivates_on_login(self) -> bool:
@@ -115,9 +148,13 @@ class Customer(Base):
     user_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, unique=True
     )
+    # Tienda que registró al cliente en caja (las cuentas web no tienen tienda).
+    store_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
-    user: Mapped["User | None"] = relationship(back_populates="customer")
+    user: Mapped["User | None"] = relationship(back_populates="customer", foreign_keys=[user_id])
     sales: Mapped[list["Sale"]] = relationship(back_populates="customer")
 
 
@@ -217,6 +254,13 @@ class Sale(Base):
     payment_status: Mapped[str] = mapped_column(String(20), default=PAYMENT_PAID)
     payment_provider: Mapped[str | None] = mapped_column(String(30), nullable=True)
     payment_reference: Mapped[str | None] = mapped_column(String(120), nullable=True, index=True)
+    # Tienda (admin) a la que pertenece la venta o el pedido.
+    store_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    store: Mapped["User | None"] = relationship(lazy="joined")
+    # Comisión de la plataforma por esta venta (fijada al momento de vender).
+    commission: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0)
 
     items: Mapped[list["SaleItem"]] = relationship(
         back_populates="sale", cascade="all, delete-orphan"

@@ -14,6 +14,8 @@ BUSINESS = {
     "address": os.getenv("BUSINESS_ADDRESS", ""),
     "phone": os.getenv("BUSINESS_PHONE", ""),
     "whatsapp": os.getenv("BUSINESS_WHATSAPP", ""),
+    # Comisión de la plataforma por cada venta de las tiendas (%). Registro gratis.
+    "commission": os.getenv("PLATFORM_COMMISSION", "0"),
 }
 
 # Proveedor de pagos de la tienda web (ver app/payments).

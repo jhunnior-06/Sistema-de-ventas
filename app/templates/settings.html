@@ -13,6 +13,9 @@
       <label>Teléfono (opcional)<input name="phone" value="{{ business.phone }}" maxlength="30" inputmode="tel" placeholder="01 234 5678"></label>
       <label>WhatsApp<input name="whatsapp" value="{{ business.whatsapp }}" maxlength="20" inputmode="tel" placeholder="987 654 321"></label>
     </div>
+    <h2>Comisión de la plataforma</h2>
+    <p class="muted">Las tiendas se registran gratis y pagan este porcentaje por cada venta, como en Mercado Libre. Empieza en 0 % para atraer vendedores; lo que te corresponde aparece en Tiendas.</p>
+    <label>Comisión por venta (%)<input name="commission" value="{{ business.commission }}" maxlength="6" inputmode="decimal" placeholder="0"></label>
     <button class="btn btn-primary" type="submit">Guardar cambios</button>
   </form>
   <div class="card">

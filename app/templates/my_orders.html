@@ -3,11 +3,17 @@
 {% block title %}Mis pedidos · {{ business.name }}{% endblock %}
 {% block content %}
 <h1 class="page-title">{{ icon("package") }}Mis pedidos</h1>
+{% if request.query_params.get('nuevo') %}
+<section class="success-banner">
+  <div class="confetti" aria-hidden="true">{{ icon("gift") }}</div>
+  <div><h2>¡Gracias por tu compra!</h2><p>Como compraste en varias tiendas, cada una recibió su propio pedido y te lo envía por separado. Puedes seguir cada uno aquí.</p></div>
+</section>
+{% endif %}
 {% if orders %}
 <div class="order-list">
   {% for o in orders %}
   <a class="order-card" href="/mis-pedidos/{{ o.id }}">
-    <div class="order-card-head"><b>Pedido {{ o.invoice_number }}</b>{{ status_badge(o) }}</div>
+    <div class="order-card-head"><b>Pedido {{ o.invoice_number }}</b>{% if o.store %}<small class="muted">{{ icon("store") }} {{ o.store.store_label }}</small>{% endif %}{{ status_badge(o) }}</div>
     <div class="order-card-body">
       <div class="order-thumbs">{% for item in o.items[:4] %}{{ product_image(item.product, "mini") }}{% endfor %}{% if o.items|length > 4 %}<span class="more">+{{ o.items|length - 4 }}</span>{% endif %}</div>
       <div><small class="muted">{{ o.created_at|localdt }}</small><br>{{ o.item_count }} {{ 'producto' if o.item_count == 1 else 'productos' }}</div>

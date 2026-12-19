@@ -17,6 +17,7 @@
   <div class="pdp-info">
     {% if product.category %}<a class="pdp-cat" href="/tienda?categoria={{ product.category|urlencode }}">{{ product.category }}</a>{% endif %}
     <h1>{{ product.name }}</h1>
+    {% if product.owner %}<a class="pdp-seller" href="/tienda?tienda={{ product.owner.id }}">{{ icon("store") }}Vendido por <b>{{ product.owner.store_label }}</b></a>{% endif %}
     <div class="pdp-rating">
       {% if rating[1] %}{{ stars(rating[0], size="lg") }} <b>{{ rating[0] }}</b> <a href="#resenas">{{ rating[1] }} {{ 'opinión' if rating[1] == 1 else 'opiniones' }}</a>{% else %}<span class="muted">Sin opiniones aún</span>{% endif %}
       {% if sold %}<span class="dot">·</span><span>{{ sold }} vendidos</span>{% endif %}
@@ -115,7 +116,7 @@
         <header><span class="avatar">{{ r.author_name[:1]|upper }}</span><div><b>{{ r.author_name }}</b>{% if r.verified %}<small class="verified">{{ icon("check") }}Compra verificada</small>{% endif %}<br>{{ stars(r.rating) }} <small class="muted">{{ r.created_at|localdt('%d/%m/%Y') }}</small></div></header>
         {% if r.comment %}<p>{{ r.comment }}</p>{% endif %}
         {% if r.photos %}<div class="review-photos">{% for photo in r.photos %}<button type="button" class="review-photo" data-review-photo="/imagenes/resenas/{{ photo.id }}" data-caption="{{ r.author_name }} · {{ r.rating }} ★"><img src="/imagenes/resenas/{{ photo.id }}" alt="Foto de {{ r.author_name }}" loading="lazy"></button>{% endfor %}</div>{% endif %}
-        {% if current_user and current_user.role == 'admin' %}<form method="post" action="/resenas/{{ r.id }}/eliminar" onsubmit="return confirm('¿Eliminar esta reseña?')"><button class="link danger" type="submit">Eliminar reseña</button></form>{% endif %}
+        {% if current_user and current_user.role == 'admin' and (current_user.is_owner or product.owner_id == current_user.id) %}<form method="post" action="/resenas/{{ r.id }}/eliminar" onsubmit="return confirm('¿Eliminar esta reseña?')"><button class="link danger" type="submit">Eliminar reseña</button></form>{% endif %}
       </article>
       {% else %}
       <div class="empty-state small"><div class="empty-icon">{{ icon("chat") }}</div><p>Aún no hay opiniones. ¡Sé el primero en opinar!</p></div>

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Tiendas{% endblock %}
+{% block heading %}Tiendas de la plataforma{% endblock %}
+{% block actions %}<a class="btn btn-outline" href="/configuracion">{{ icon("settings") }}Comisión: {{ commission }} %</a>{% endblock %}
+{% macro store_row(s) %}
+{% set u = s.user %}
+<tr class="{% if u.store_status == 'suspendida' %}row-muted{% endif %}">
+  <td><div class="prod-cell"><span class="avatar sm">{{ u.store_label[:1]|upper }}</span><div><b>{{ u.store_label }}</b><small>{{ u.display_name }} · {{ u.username }}{% if u.is_owner %} · Tu tienda{% endif %}</small></div></div></td>
+  <td><span class="badge {{ {'pendiente': 'status-pendiente', 'suspendida': 'status-anulada'}.get(u.store_status, 'status-completada') }}">{{ u.store_status_label }}</span></td>
+  <td class="num">{{ s.products }}</td>
+  <td class="num">{{ s.count }}</td>
+  <td class="num">{{ s.total|currency }}</td>
+  <td class="num"><b>{{ s.commission|currency }}</b></td>
+  <td><small>{{ u.created_at|localdt('%d/%m/%Y') }}</small></td>
+  <td class="actions">{% if not u.is_owner %}
+    {% if u.store_status == 'pendiente' %}<form method="post" action="/tiendas/{{ u.id }}/aprobar"><button class="btn btn-sm btn-primary" type="submit">Aprobar</button></form>{% endif %}
+    {% if u.store_status == 'suspendida' %}<form method="post" action="/tiendas/{{ u.id }}/reactivar"><button class="btn btn-sm btn-outline" type="submit">Reactivar</button></form>
+    {% else %}<form method="post" action="/tiendas/{{ u.id }}/suspender" onsubmit='return confirm({{ ("¿Suspender " ~ u.store_label ~ "? Sus productos dejarán de mostrarse y no podrá vender.")|tojson }})'><button class="btn btn-sm btn-danger-ghost" type="submit">Suspender</button></form>{% endif %}
+    <a class="btn btn-sm btn-ghost" href="/tienda?tienda={{ u.id }}" target="_blank" title="Ver en la tienda" aria-label="Ver en la tienda">{{ icon("external") }}</a>
+  {% endif %}</td>
+</tr>
+{% endmacro %}
+{% block content %}
+<section class="kpis kpis-sm">
+  <article class="kpi kpi-violet"><span>Tiendas</span><strong>{{ stores|length + pending|length }}</strong></article>
+  <article class="kpi kpi-pink"><span>Solicitudes por revisar</span><strong>{{ pending|length }}</strong></article>
+  <article class="kpi kpi-teal"><span>Comisiones acumuladas</span><strong>{{ total_commission|currency }}</strong></article>
+</section>
+<p class="muted">Las tiendas se registran gratis en <a href="/abrir-tienda" target="_blank">/abrir-tienda</a> y solo venden cuando las apruebas. La comisión se cobra por cada pedido web con el porcentaje vigente en ese momento; el cobro automático llegará con la pasarela de pago.</p>
+{% set head %}<thead><tr><th>Tienda</th><th>Estado</th><th class="num">Productos</th><th class="num">Ventas</th><th class="num">Vendido</th><th class="num">Tu comisión</th><th>Desde</th><th></th></tr></thead>{% endset %}
+{% if pending %}
+<section class="card">
+  <h2>Solicitudes nuevas</h2>
+  <div class="table-wrap"><table>{{ head }}<tbody>{% for s in pending %}{{ store_row(s) }}{% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+<section class="card">
+  <h2>Tiendas</h2>
+  <div class="table-wrap"><table>{{ head }}<tbody>{% for s in stores %}{{ store_row(s) }}{% else %}<tr><td colspan="8"><p class="muted">Todavía no hay tiendas.</p></td></tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

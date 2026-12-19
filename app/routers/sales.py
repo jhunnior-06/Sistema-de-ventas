@@ -13,12 +13,16 @@ from app.database import get_db
 from app.deps import (
     api_staff,
     customer_profile,
+    customers_visible_to,
     get_sale,
     login_redirect,
     products_visible_to,
     require_admin,
     require_staff,
     session_user,
+    store_of,
+    store_sale,
+    store_selling_user,
 )
 from app.models import (
     CHANNEL_STORE,
@@ -52,7 +56,8 @@ def sales_page(request: Request, db: Session = Depends(get_db)):
     products = db.scalars(select(Product).where(Product.active.is_(True), Product.stock > 0,
                                                 products_visible_to(current_user))
                           .order_by(Product.name)).all()
-    customers = db.scalars(select(Customer).order_by(Customer.name)).all()
+    customers = db.scalars(select(Customer).where(customers_visible_to(current_user))
+                           .order_by(Customer.name)).all()
     return render(request, "sales.html", current_user=current_user, products=products,
                   customers=customers)
 
@@ -62,13 +67,21 @@ def register_sale(request: Request, payload: SaleCreate, db: Session = Depends(g
     current_user = api_staff(request, db)
     if payload.payment_method not in PAYMENT_METHODS:
         raise HTTPException(400, "Método de pago inválido.")
+    store = store_selling_user(current_user, db)
+    if store is None:
+        raise HTTPException(403, "Tu cuenta no está asignada a ninguna tienda.")
+    if not store.store_can_sell:
+        raise HTTPException(403, "Tu tienda todavía no está aprobada para vender.")
     ids = {line.product_id for line in payload.items}
     allowed = set(db.scalars(select(Product.id).where(Product.id.in_(ids),
                                                      products_visible_to(current_user))).all())
     if ids - allowed:
         raise HTTPException(403, "Solo puedes vender productos de tu propia tienda.")
+    if payload.customer_id and not db.scalar(select(Customer.id).where(
+            Customer.id == payload.customer_id, customers_visible_to(current_user))):
+        raise HTTPException(400, "El cliente seleccionado no existe.")
     try:
-        sale = create_sale(db, payload, current_user.display_name)
+        sale = create_sale(db, payload, current_user.display_name, store_id=store.id)
     except ValueError as error:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(error)) from error
@@ -92,6 +105,7 @@ def recent_sales_api(request: Request, db: Session = Depends(get_db)):
     if current_user.role != "admin":
         raise HTTPException(403, "Solo el administrador puede consultar el historial.")
     sales = db.scalars(select(Sale).options(selectinload(Sale.items))
+                       .where(Sale.store_id == current_user.id)
                        .order_by(Sale.created_at.desc()).limit(30)).all()
     return [{
         "id": sale.id, "invoice_number": sale.invoice_number, "customer_name": sale.customer_name,
@@ -104,7 +118,7 @@ def recent_sales_api(request: Request, db: Session = Depends(get_db)):
 
 # ---------------------------------------------------------------- historial y pedidos
 
-def sales_query(request: Request):
+def sales_query(request: Request, user):
     params = request.query_params
     today = local_today()
     start = parse_date(params.get("desde"), today - timedelta(days=29))
@@ -113,6 +127,7 @@ def sales_query(request: Request):
     channel = params.get("canal") or ""
     q = (params.get("q") or "").strip()
     query = select(Sale).where(
+        Sale.store_id == store_of(user),
         Sale.created_at >= local_day_start_utc(start),
         Sale.created_at < local_day_start_utc(end + timedelta(days=1)),
     )
@@ -132,7 +147,7 @@ def sales_query(request: Request):
 @router.get("/historial", response_class=HTMLResponse)
 def history_page(request: Request, db: Session = Depends(get_db)):
     current_user = require_staff(request, db)
-    query, filters = sales_query(request)
+    query, filters = sales_query(request, current_user)
     total_count = db.scalar(select(func.count()).select_from(query.subquery()))
     valid = query.where(Sale.status != SALE_CANCELLED).subquery()
     total_amount = db.scalar(select(func.coalesce(func.sum(valid.c.total), 0)))
@@ -154,7 +169,8 @@ def orders_page(request: Request, db: Session = Depends(get_db)):
     current_user = require_staff(request, db)
     orders = db.scalars(
         select(Sale).options(selectinload(Sale.items))
-        .where(Sale.channel == CHANNEL_WEB, Sale.status.in_(ORDER_FLOW[:-1]))
+        .where(Sale.store_id == store_of(current_user), Sale.channel == CHANNEL_WEB,
+               Sale.status.in_(ORDER_FLOW[:-1]))
         .order_by(Sale.created_at)
     ).all()
     columns = {status: [o for o in orders if o.status == status] for status in ORDER_FLOW[:-1]}
@@ -164,7 +180,7 @@ def orders_page(request: Request, db: Session = Depends(get_db)):
 @router.get("/historial/{sale_id}", response_class=HTMLResponse)
 def sale_detail(sale_id: int, request: Request, db: Session = Depends(get_db)):
     current_user = require_staff(request, db)
-    sale = get_sale(db, sale_id)
+    sale = store_sale(db, sale_id, current_user)
     return render(request, "sale_detail.html", current_user=current_user, sale=sale)
 
 
@@ -173,7 +189,7 @@ def cancel_sale_route(
     sale_id: int, request: Request, reason: str | None = Form(None), db: Session = Depends(get_db),
 ):
     current_user = require_admin(request, db)
-    sale = get_sale(db, sale_id)
+    sale = store_sale(db, sale_id, current_user)
     try:
         cancel_sale(db, sale, current_user.display_name, reason)
     except ValueError as error:
@@ -186,8 +202,8 @@ def advance_order_route(
     sale_id: int, request: Request, payment_method: str | None = Form(None),
     db: Session = Depends(get_db),
 ):
-    require_staff(request, db)
-    sale = get_sale(db, sale_id)
+    current_user = require_staff(request, db)
+    sale = store_sale(db, sale_id, current_user)
     method = payment_method if payment_method in PAYMENT_METHODS else None
     try:
         advance_order(db, sale, method)
@@ -201,9 +217,11 @@ def receipt(sale_id: int, request: Request, db: Session = Depends(get_db)):
     user = session_user(request, db)
     if not user:
         return login_redirect()
-    sale = get_sale(db, sale_id)
     if user.role == "customer":
+        sale = get_sale(db, sale_id)
         customer = customer_profile(db, user)
         if sale.customer_id != customer.id:
             raise HTTPException(404, "Comprobante no encontrado")
+    else:
+        sale = store_sale(db, sale_id, user)
     return render(request, "receipt.html", current_user=user, sale=sale)

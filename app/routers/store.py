@@ -6,12 +6,15 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.business import business
 from app.config import STAFF_ROLES
 from app.database import get_db
 from app.deps import (
+    approved_stores,
     customer_profile,
     get_sale,
     home_for,
+    public_products,
     require_admin,
     require_customer,
     session_user,
@@ -33,7 +36,7 @@ from app.models import (
     User,
 )
 from app.payments import PROVIDERS, get_provider
-from app.schemas import CartUpdate, FavoritesUpdate, SaleCreate
+from app.schemas import CartUpdate, FavoritesUpdate, SaleCreate, SaleLine
 from app.services import (
     cancel_sale,
     create_sale,
@@ -74,7 +77,7 @@ def sold_map(db: Session) -> dict[int, int]:
 
 def store_categories(db: Session) -> list[str]:
     return [c for c in db.scalars(
-        select(Product.category).where(Product.active.is_(True), Product.category.is_not(None))
+        select(Product.category).where(public_products(), Product.category.is_not(None))
         .distinct().order_by(Product.category)
     ).all() if c]
 
@@ -89,7 +92,14 @@ def store_page(request: Request, db: Session):
     sort = params.get("orden") if params.get("orden") in STORE_SORTS else "relevancia"
     only_offers = params.get("ofertas") == "1"
 
-    products = list(db.scalars(select(Product).where(Product.active.is_(True))).all())
+    seller = None
+    seller_id = params.get("tienda") or ""
+    catalog = select(Product).where(public_products())
+    if seller_id.isdigit():
+        seller = db.scalar(select(User).where(User.id == int(seller_id), User.id.in_(approved_stores())))
+        if seller:
+            catalog = catalog.where(Product.owner_id == seller.id)
+    products = list(db.scalars(catalog).all())
     if q:
         terms = q.lower().split()
         products = [p for p in products if all(
@@ -110,8 +120,8 @@ def store_page(request: Request, db: Session):
     }
     products.sort(key=sorters[sort])
 
-    showcase = not (q or category or only_offers or params.get("orden"))
-    active = [p for p in db.scalars(select(Product).where(Product.active.is_(True), Product.stock > 0)).all()]
+    showcase = not (q or category or only_offers or params.get("orden") or seller)
+    active = [p for p in db.scalars(select(Product).where(public_products(), Product.stock > 0)).all()]
     offers = sorted([p for p in active if p.has_offer], key=lambda p: -p.discount_percent)[:8]
     best_sellers = sorted([p for p in active if sold.get(p.id)], key=lambda p: -sold[p.id])[:8]
     featured = [p for p in active if p.featured][:8]
@@ -119,7 +129,7 @@ def store_page(request: Request, db: Session):
         request, "store.html", current_user=current_user, products=products, q=q,
         category=category, sort=sort, sorts=STORE_SORTS, only_offers=only_offers,
         categories=store_categories(db), ratings=ratings, sold=sold, showcase=showcase,
-        offers=offers, best_sellers=best_sellers, featured=featured,
+        offers=offers, best_sellers=best_sellers, featured=featured, seller=seller,
     )
 
 
@@ -136,8 +146,8 @@ def shop_redirect():
 @router.get("/producto/{product_id}", response_class=HTMLResponse)
 def product_detail(product_id: int, request: Request, db: Session = Depends(get_db)):
     current_user = session_user(request, db)
-    product = db.get(Product, product_id)
-    if not product or not product.active:
+    product = db.scalar(select(Product).where(Product.id == product_id, public_products()))
+    if not product:
         raise HTTPException(404, "Producto no encontrado")
     reviews = db.scalars(select(Review).where(Review.product_id == product_id)
                          .options(selectinload(Review.photos))
@@ -145,7 +155,7 @@ def product_detail(product_id: int, request: Request, db: Session = Depends(get_
     # Galería "Fotos de clientes" (como en los marketplaces), con su reseña.
     review_photos = [(photo, review) for review in reviews for photo in review.photos]
     ratings, sold = rating_map(db), sold_map(db)
-    related_query = select(Product).where(Product.active.is_(True), Product.stock > 0,
+    related_query = select(Product).where(public_products(), Product.stock > 0,
                                           Product.id != product_id)
     if product.category:
         related_query = related_query.where(Product.category == product.category)
@@ -215,10 +225,13 @@ def review_photo(photo_id: int, db: Session = Depends(get_db)):
 
 @router.post("/resenas/{review_id}/eliminar")
 def delete_review(review_id: int, request: Request, db: Session = Depends(get_db)):
-    require_admin(request, db)
+    current_user = require_admin(request, db)
     review = db.get(Review, review_id)
     if not review:
         raise HTTPException(404, "Reseña no encontrada")
+    if not current_user.is_owner and review.product.owner_id != current_user.id:
+        return redirect(f"/producto/{review.product_id}#resenas",
+                        error="Solo la tienda del producto puede moderar sus opiniones")
     product_id = review.product_id
     db.delete(review)
     db.commit()
@@ -232,7 +245,7 @@ def store_products_api(request: Request, db: Session = Depends(get_db)):
     ids = [int(x) for x in raw.split(",") if x.strip().isdigit()][:100]
     if not ids:
         return []
-    products = db.scalars(select(Product).where(Product.id.in_(ids), Product.active.is_(True))).all()
+    products = db.scalars(select(Product).where(Product.id.in_(ids), public_products())).all()
     return [{
         "id": p.id, "name": p.name, "category": p.category, "image_url": p.image_url,
         "icon": category_icon(p.category),
@@ -255,7 +268,7 @@ def existing_product_ids(db: Session, ids) -> set[int]:
     ids = {int(i) for i in ids}
     if not ids:
         return set()
-    return set(db.scalars(select(Product.id).where(Product.id.in_(ids), Product.active.is_(True))))
+    return set(db.scalars(select(Product.id).where(Product.id.in_(ids), public_products())))
 
 
 def account_store_data(db: Session, user: User) -> dict:
@@ -336,32 +349,71 @@ def create_customer_purchase(request: Request, payload: SaleCreate, db: Session 
     customer.phone = phone
     if address:
         customer.address = address
-    order = SaleCreate(
-        customer_name=current_user.display_name, customer_id=customer.id,
-        payment_method="Pedido web", discount=Decimal("0"), notes=payload.notes,
-        delivery_method=delivery, shipping_address=address if delivery == "delivery" else None,
-        contact_phone=phone, items=payload.items,
-    )
     try:
-        sale = create_sale(db, order, "Compra web", channel=CHANNEL_WEB, status=SALE_PENDING)
+        groups = split_by_store(db, payload.items)
     except ValueError as error:
-        db.rollback()
         raise HTTPException(status_code=400, detail=str(error)) from error
+    commission = Decimal(business.get("commission") or "0")
     provider = get_provider()
-    result = provider.start_payment(db, sale)
-    sale.payment_provider = provider.name
-    sale.payment_status = result.status
-    sale.payment_reference = result.reference
+    sales, results = [], []
+    # Como en los marketplaces: un pedido por tienda, cada una lo prepara y lo envía.
+    for store_id, lines in groups.items():
+        order = SaleCreate(
+            customer_name=current_user.display_name, customer_id=customer.id,
+            payment_method="Pedido web", discount=Decimal("0"), notes=payload.notes,
+            delivery_method=delivery, shipping_address=address if delivery == "delivery" else None,
+            contact_phone=phone, items=lines,
+        )
+        try:
+            sale = create_sale(db, order, "Compra web", channel=CHANNEL_WEB, status=SALE_PENDING,
+                               store_id=store_id, commission_percent=commission)
+        except ValueError as error:
+            db.rollback()
+            raise HTTPException(status_code=400, detail=str(error)) from error
+        result = provider.start_payment(db, sale)
+        sale.payment_provider = provider.name
+        sale.payment_status = result.status
+        sale.payment_reference = result.reference
+        sales.append(sale)
+        results.append(result)
     # Lo comprado sale del carrito guardado en la cuenta.
     bought = [line.product_id for line in payload.items]
     db.execute(delete(CartItem).where(CartItem.user_id == current_user.id, CartItem.product_id.in_(bought)))
     db.commit()
+    first, result = sales[0], results[0]
+    if len(sales) == 1:
+        redirect_url = result.redirect_url or f"/mis-pedidos/{first.id}?nuevo=1"
+        message = "Pedido recibido correctamente."
+    else:
+        redirect_url = "/mis-pedidos?nuevo=1"
+        message = f"Tu compra se dividió en {len(sales)} pedidos, uno por cada tienda."
     return {
-        "message": "Pedido recibido correctamente.", "id": sale.id,
-        "invoice_number": sale.invoice_number, "total": float(sale.total),
-        "redirect_url": result.redirect_url or f"/mis-pedidos/{sale.id}?nuevo=1",
+        "message": message, "id": first.id,
+        "invoice_number": ", ".join(s.invoice_number for s in sales),
+        "total": float(sum(Decimal(s.total) for s in sales)),
+        "orders": [{"id": s.id, "invoice_number": s.invoice_number, "store": s.store.store_label
+                    if s.store else None, "total": float(s.total)} for s in sales],
+        "redirect_url": redirect_url,
         "instructions": result.instructions,
     }
+
+
+def split_by_store(db: Session, items: list[SaleLine]) -> dict[int, list[SaleLine]]:
+    """Agrupa el carrito por tienda y valida todo antes de crear ningún pedido."""
+    quantities: dict[int, int] = {}
+    for line in items:
+        quantities[line.product_id] = quantities.get(line.product_id, 0) + line.quantity
+    products = {p.id: p for p in db.scalars(
+        select(Product).where(Product.id.in_(quantities), public_products())).all()}
+    if len(products) != len(quantities):
+        raise ValueError("Uno o más productos ya no están disponibles.")
+    groups: dict[int, list[SaleLine]] = {}
+    for product_id, quantity in quantities.items():
+        product = products[product_id]
+        if product.stock < quantity:
+            raise ValueError(f"Stock insuficiente para: {product.name} (disponible: {product.stock}).")
+        groups.setdefault(product.owner_id, []).append(SaleLine(product_id=product_id, quantity=quantity))
+    return groups
 
 
 @router.post("/api/pagos/webhook/{provider_name}")

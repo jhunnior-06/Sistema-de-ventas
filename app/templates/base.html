@@ -30,7 +30,11 @@
       <p class="side-label">Negocio</p>
       <a href="/reportes" class="{% if path == '/reportes' %}active{% endif %}">{{ icon("chart") }}<span>Reportes</span></a>
       <a href="/usuarios" class="{% if path == '/usuarios' %}active{% endif %}">{{ icon("shield") }}<span>Usuarios</span></a>
+      {% if current_user.is_owner %}
+      <p class="side-label">Plataforma</p>
+      <a href="/tiendas" class="{% if path.startswith('/tiendas') %}active{% endif %}">{{ icon("store") }}<span>Tiendas</span></a>
       <a href="/configuracion" class="{% if path == '/configuracion' %}active{% endif %}">{{ icon("settings") }}<span>Configuración</span></a>
+      {% endif %}
       {% endif %}
       <a href="/tienda" target="_blank">{{ icon("store") }}<span>Ver tienda</span>{{ icon("external", "ic-sm push") }}</a>
     </nav>
@@ -48,6 +52,9 @@
       <div class="admin-top-actions">{% block actions %}<a class="btn btn-primary" href="/ventas">{{ icon("plus") }}Nueva venta</a>{% endblock %}</div>
     </header>
     {{ flash(request) }}
+    {% if is_admin and not current_user.store_can_sell %}
+    <div class="alert warn">{% if current_user.store_status == 'suspendida' %}<b>Tu tienda está suspendida.</b> Tus productos no se muestran en la tienda y no puedes registrar ventas. Comunícate con la plataforma.{% else %}<b>Tu tienda está en revisión.</b> Ya puedes cargar tus productos; se mostrarán y podrás vender cuando la plataforma la apruebe.{% endif %}</div>
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
   {% block scripts %}{% endblock %}

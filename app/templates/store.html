@@ -60,12 +60,13 @@
 <section id="catalogo" class="catalog">
   <div class="catalog-head">
     <div>
-      <h2>{% if q %}Resultados para “{{ q }}”{% elif category %}{{ category }}{% elif only_offers %}Ofertas{% else %}Todos los productos{% endif %}</h2>
+      <h2>{% if seller %}{{ icon("store") }} {{ seller.store_label }}{% elif q %}Resultados para “{{ q }}”{% elif category %}{{ category }}{% elif only_offers %}Ofertas{% else %}Todos los productos{% endif %}</h2>
       <p class="muted">{{ products|length }} {{ 'producto' if products|length == 1 else 'productos' }}</p>
     </div>
     <form class="sortbar" method="get" action="/tienda">
       {% if q %}<input type="hidden" name="q" value="{{ q }}">{% endif %}
       {% if category %}<input type="hidden" name="categoria" value="{{ category }}">{% endif %}
+      {% if seller %}<input type="hidden" name="tienda" value="{{ seller.id }}">{% endif %}
       {% if only_offers %}<input type="hidden" name="ofertas" value="1">{% endif %}
       <label>Ordenar por
         <select name="orden" onchange="this.form.submit()">
