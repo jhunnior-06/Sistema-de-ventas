@@ -16,6 +16,7 @@ from app.models import (
     InventoryMovement,
     Product,
     ProductImage,
+    User,
 )
 from app.services import (
     adjust_stock,
@@ -101,12 +102,31 @@ def parse_offer(value: str | None, sale_price: Decimal) -> Decimal | None:
     return offer
 
 
+NOT_YOURS = "Ese producto pertenece a otra tienda: solo su administrador puede modificarlo"
+
+
+class NotOwner(Exception):
+    """El producto existe pero es de otro administrador."""
+
+
+def own_product(db: Session, product_id: int, user: User) -> Product:
+    """Producto del admin actual. Cada admin es una tienda aparte (como un vendedor de
+    marketplace): nadie puede editar, ocultar, borrar ni mover el stock de otro."""
+    product = db.get(Product, product_id)
+    if not product:
+        raise HTTPException(404, "Producto no encontrado")
+    if product.owner_id != user.id:
+        raise NotOwner
+    return product
+
+
 @router.get("/productos", response_class=HTMLResponse)
 def products_page(request: Request, db: Session = Depends(get_db)):
     current_user = require_admin(request, db)
     q = (request.query_params.get("q") or "").strip()
     category = request.query_params.get("categoria") or ""
-    query = select(Product).order_by(Product.active.desc(), Product.name)
+    mine = Product.owner_id == current_user.id
+    query = select(Product).where(mine).order_by(Product.active.desc(), Product.name)
     if q:
         like = f"%{q}%"
         query = query.where(or_(Product.name.ilike(like), Product.code.ilike(like)))
@@ -114,10 +134,10 @@ def products_page(request: Request, db: Session = Depends(get_db)):
         query = query.where(Product.category == category)
     products = db.scalars(query).all()
     categories = [c for c in db.scalars(
-        select(Product.category).where(Product.category.is_not(None)).distinct().order_by(Product.category)
+        select(Product.category).where(mine, Product.category.is_not(None)).distinct().order_by(Product.category)
     ).all() if c]
     inventory_value = db.scalar(select(func.coalesce(func.sum(Product.cost_price * Product.stock), 0))
-                                .where(Product.active.is_(True)))
+                                .where(mine, Product.active.is_(True)))
     return render(request, "products.html", current_user=current_user, products=products,
                   categories=categories, category_choices=category_options(categories),
                   q=q, category=category, inventory_value=inventory_value)
@@ -146,7 +166,7 @@ def create_product(
     product = Product(
         name=name.strip(), code=clean(code), description=clean(description),
         category=clean(category), cost_price=cost, sale_price=sale, stock=stock_value,
-        min_stock=min_value, offer_price=offer, featured=bool(featured),
+        min_stock=min_value, offer_price=offer, featured=bool(featured), owner_id=current_user.id,
     )
     db.add(product)
     db.flush()
@@ -168,9 +188,10 @@ def update_product(
     db: Session = Depends(get_db),
 ):
     current_user = require_admin(request, db)
-    product = db.get(Product, product_id)
-    if not product:
-        raise HTTPException(404, "Producto no encontrado")
+    try:
+        product = own_product(db, product_id, current_user)
+    except NotOwner:
+        return redirect("/productos", error=NOT_YOURS)
     try:
         sale, cost, stock_value, min_value = product_form(name, sale_price, cost_price, stock, min_stock)
         offer = parse_offer(offer_price, sale)
@@ -211,10 +232,11 @@ def product_photo(product_id: int, db: Session = Depends(get_db)):
 
 @router.post("/productos/{product_id}/estado")
 def toggle_product(product_id: int, request: Request, db: Session = Depends(get_db)):
-    require_admin(request, db)
-    product = db.get(Product, product_id)
-    if not product:
-        raise HTTPException(404, "Producto no encontrado")
+    current_user = require_admin(request, db)
+    try:
+        product = own_product(db, product_id, current_user)
+    except NotOwner:
+        return redirect("/productos", error=NOT_YOURS)
     product.active = not product.active
     db.commit()
     return redirect("/productos", ok="Estado actualizado")
@@ -222,10 +244,11 @@ def toggle_product(product_id: int, request: Request, db: Session = Depends(get_
 
 @router.post("/productos/{product_id}/eliminar")
 def delete_product(product_id: int, request: Request, db: Session = Depends(get_db)):
-    require_admin(request, db)
-    product = db.get(Product, product_id)
-    if not product:
-        raise HTTPException(404, "Producto no encontrado")
+    current_user = require_admin(request, db)
+    try:
+        product = own_product(db, product_id, current_user)
+    except NotOwner:
+        return redirect("/productos", error=NOT_YOURS)
     if product.sale_items:
         product.active = False
         db.commit()
@@ -242,13 +265,16 @@ def inventory_page(request: Request, db: Session = Depends(get_db)):
     current_user = require_admin(request, db)
     product_id = request.query_params.get("producto")
     query = select(InventoryMovement).options(selectinload(InventoryMovement.product)) \
+        .join(Product).where(Product.owner_id == current_user.id) \
         .order_by(InventoryMovement.created_at.desc(), InventoryMovement.id.desc()).limit(100)
     selected = None
     if product_id and product_id.isdigit():
-        selected = db.get(Product, int(product_id))
+        selected = db.scalar(select(Product).where(Product.id == int(product_id),
+                                                   Product.owner_id == current_user.id))
         query = query.where(InventoryMovement.product_id == int(product_id))
     movements = db.scalars(query).all()
-    products = db.scalars(select(Product).order_by(Product.name)).all()
+    products = db.scalars(select(Product).where(Product.owner_id == current_user.id)
+                          .order_by(Product.name)).all()
     return render(request, "inventory.html", current_user=current_user, movements=movements,
                   products=products, selected=selected)
 
@@ -263,6 +289,8 @@ def inventory_movement(
     product = db.get(Product, product_id)
     if not product:
         return redirect("/inventario", error="Producto no encontrado")
+    if product.owner_id != current_user.id:
+        return redirect("/inventario", error=NOT_YOURS)
     try:
         new_cost = to_decimal(unit_cost) if clean(unit_cost) else None
         adjust_stock(db, product, movement_type, quantity, current_user.display_name,

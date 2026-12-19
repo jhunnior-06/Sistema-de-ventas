@@ -128,7 +128,12 @@ class Product(Base):
     image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     offer_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     featured: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Admin (tienda/vendedor) dueño del producto: solo él puede editarlo, ocultarlo o borrarlo.
+    owner_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
+    )
 
+    owner: Mapped["User | None"] = relationship(lazy="joined")
     sale_items: Mapped[list["SaleItem"]] = relationship(back_populates="product")
     movements: Mapped[list["InventoryMovement"]] = relationship(
         back_populates="product", cascade="all, delete-orphan"

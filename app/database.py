@@ -74,6 +74,7 @@ NEW_COLUMNS: dict[str, dict[str, str]] = {
         "image_url": "VARCHAR(500)",
         "offer_price": "NUMERIC(12, 2)",
         "featured": "BOOLEAN NOT NULL DEFAULT FALSE",
+        "owner_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
     },
     "sale_items": {
         "unit_cost": "NUMERIC(12, 2)",

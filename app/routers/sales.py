@@ -15,6 +15,7 @@ from app.deps import (
     customer_profile,
     get_sale,
     login_redirect,
+    products_visible_to,
     require_admin,
     require_staff,
     session_user,
@@ -48,7 +49,8 @@ router = APIRouter()
 @router.get("/ventas", response_class=HTMLResponse)
 def sales_page(request: Request, db: Session = Depends(get_db)):
     current_user = require_staff(request, db)
-    products = db.scalars(select(Product).where(Product.active.is_(True), Product.stock > 0)
+    products = db.scalars(select(Product).where(Product.active.is_(True), Product.stock > 0,
+                                                products_visible_to(current_user))
                           .order_by(Product.name)).all()
     customers = db.scalars(select(Customer).order_by(Customer.name)).all()
     return render(request, "sales.html", current_user=current_user, products=products,
@@ -60,6 +62,11 @@ def register_sale(request: Request, payload: SaleCreate, db: Session = Depends(g
     current_user = api_staff(request, db)
     if payload.payment_method not in PAYMENT_METHODS:
         raise HTTPException(400, "Método de pago inválido.")
+    ids = {line.product_id for line in payload.items}
+    allowed = set(db.scalars(select(Product.id).where(Product.id.in_(ids),
+                                                     products_visible_to(current_user))).all())
+    if ids - allowed:
+        raise HTTPException(403, "Solo puedes vender productos de tu propia tienda.")
     try:
         sale = create_sale(db, payload, current_user.display_name)
     except ValueError as error:
@@ -71,8 +78,9 @@ def register_sale(request: Request, payload: SaleCreate, db: Session = Depends(g
 
 @router.get("/api/productos")
 def product_api(request: Request, db: Session = Depends(get_db)):
-    api_staff(request, db)
-    products = db.scalars(select(Product).where(Product.active.is_(True), Product.stock > 0)
+    current_user = api_staff(request, db)
+    products = db.scalars(select(Product).where(Product.active.is_(True), Product.stock > 0,
+                                                products_visible_to(current_user))
                           .order_by(Product.name)).all()
     return [{"id": p.id, "code": p.code, "name": p.name, "category": p.category,
              "sale_price": float(p.sale_price), "stock": p.stock} for p in products]

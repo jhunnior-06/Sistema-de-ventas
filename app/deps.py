@@ -3,11 +3,11 @@ from urllib.parse import quote
 
 from fastapi import HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select, true
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import STAFF_ROLES
-from app.models import Customer, Sale, User
+from app.models import Customer, Product, Sale, User
 
 
 def session_user(request: Request, db: Session) -> User | None:
@@ -85,6 +85,14 @@ def api_staff(request: Request, db: Session) -> User:
     if user.role not in STAFF_ROLES:
         raise HTTPException(403, "Los clientes no pueden registrar ventas.")
     return user
+
+
+def products_visible_to(user: User) -> ColumnElement[bool]:
+    """Cada admin es una tienda aparte: en el panel solo ve sus propios productos.
+    Los vendedores de caja (rol user) siguen viendo todo el catálogo."""
+    if user.role == "admin":
+        return Product.owner_id == user.id
+    return true()
 
 
 def customer_profile(db: Session, user: User) -> Customer:
