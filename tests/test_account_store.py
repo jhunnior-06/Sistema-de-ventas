@@ -118,6 +118,8 @@ def test_review_with_photos_and_comment(admin):
     create_product(admin, name="Polo")
     polo = product_id("Polo")
     maria = customer("maria")
+    form_page = maria.get(f"/producto/{polo}").text
+    assert "data-review-paste" in form_page and "Ctrl+V" in form_page  # Pegar capturas, no solo subir.
     files = [("photos", (f"f{i}.png", png_bytes(), "image/png")) for i in range(2)]
     response = maria.post(f"/producto/{polo}/resena", data={"rating": "4", "comment": "Buena tela"},
                           files=files, follow_redirects=False)

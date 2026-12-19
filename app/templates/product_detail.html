@@ -127,6 +127,8 @@
             <input type="file" name="photos" accept="image/*,.heic,.heif" multiple data-review-photos>
             {{ icon("camera") }}<span>Agregar fotos</span><small>Hasta {{ max_review_photos }}</small>
           </label>
+          <button type="button" class="review-add-photo" data-review-paste>{{ icon("clipboard") }}<span>Pegar imagen</span><small>Ctrl+V</small></button>
+          <small class="muted review-photo-help">Sube fotos, arrástralas aquí o pega una captura o imagen copiada (Ctrl+V). Cualquier formato y tamaño.</small>
           <small class="muted" data-review-photo-status aria-live="polite"></small>
         </div>
         <button class="btn btn-primary" type="submit">Publicar opinión</button>
