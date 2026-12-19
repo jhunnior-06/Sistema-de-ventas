@@ -23,6 +23,7 @@ from app.services import (
     record_movement,
 )
 from app.web import (
+    category_options,
     clean,
     redirect,
     render,
@@ -118,7 +119,8 @@ def products_page(request: Request, db: Session = Depends(get_db)):
     inventory_value = db.scalar(select(func.coalesce(func.sum(Product.cost_price * Product.stock), 0))
                                 .where(Product.active.is_(True)))
     return render(request, "products.html", current_user=current_user, products=products,
-                  categories=categories, q=q, category=category, inventory_value=inventory_value)
+                  categories=categories, category_choices=category_options(categories),
+                  q=q, category=category, inventory_value=inventory_value)
 
 
 @router.post("/productos")

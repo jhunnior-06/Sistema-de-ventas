@@ -47,6 +47,26 @@ CATEGORY_ICONS = (
 )
 
 
+# Categorías sugeridas al crear productos (se suman a las que ya existen en el catálogo).
+DEFAULT_CATEGORIES = (
+    "Tecnología", "Celulares y accesorios", "Computación", "Audio", "Electrohogar",
+    "Moda", "Calzado", "Accesorios de moda", "Belleza y cuidado personal", "Salud",
+    "Hogar", "Cocina", "Decoración", "Deportes", "Juguetes", "Bebés", "Mascotas",
+    "Alimentos y bebidas", "Abarrotes", "Librería y oficina", "Ferretería y herramientas",
+    "Automotriz", "Videojuegos", "Regalos", "Otros",
+)
+
+
+def category_options(existing: list[str]) -> list[str]:
+    """Une las categorías ya usadas con las sugeridas, sin repetir (ignora mayúsculas)."""
+    seen: dict[str, str] = {}
+    for name in [*existing, *DEFAULT_CATEGORIES]:
+        key = name.strip().casefold()
+        if key and key not in seen:
+            seen[key] = name.strip()
+    return sorted(seen.values(), key=str.casefold)
+
+
 def category_icon(category: str | None) -> str:
     name = (category or "").lower()
     for keywords, icon_name in CATEGORY_ICONS:

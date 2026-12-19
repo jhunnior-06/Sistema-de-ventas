@@ -119,3 +119,85 @@ document.addEventListener("click", event => {
 
   document.querySelectorAll("[data-photo-field]").forEach(setup);
 })();
+
+// Categoría: lista desplegable con las opciones (sugeridas + ya usadas) que se filtra
+// al escribir; también acepta una categoría nueva escrita a mano.
+(() => {
+  const norm = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+  document.querySelectorAll("[data-combo]").forEach(combo => {
+    const input = combo.querySelector("input");
+    const list = combo.querySelector(".combo-list");
+    const source = document.getElementById(combo.dataset.combo);
+    const options = source ? [...source.options].map(o => o.value) : [];
+    let active = -1;
+
+    const render = filter => {
+      const term = norm(filter);
+      const matches = options.filter(o => !term || norm(o).includes(term));
+      const exact = options.some(o => norm(o) === term);
+      list.innerHTML = "";
+      matches.forEach(value => {
+        const li = document.createElement("li");
+        li.role = "option";
+        li.textContent = value;
+        li.dataset.value = value;
+        list.append(li);
+      });
+      if (term && !exact) {
+        const li = document.createElement("li");
+        li.role = "option";
+        li.className = "combo-new";
+        li.textContent = `Usar nueva: “${filter.trim()}”`;
+        li.dataset.value = filter.trim();
+        list.append(li);
+      }
+      active = -1;
+      return list.children.length;
+    };
+    const open = (filter = "") => {
+      const count = render(filter);
+      list.hidden = !count;
+      input.setAttribute("aria-expanded", String(!!count));
+      const current = [...list.children].find(li => norm(li.dataset.value) === norm(input.value));
+      current?.classList.add("selected");
+      current?.scrollIntoView({ block: "nearest" });
+    };
+    const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); };
+    const choose = value => { input.value = value; close(); };
+    const highlight = index => {
+      const items = list.children;
+      if (!items.length) return;
+      active = (index + items.length) % items.length;
+      [...items].forEach((li, i) => li.classList.toggle("active", i === active));
+      items[active].scrollIntoView({ block: "nearest" });
+    };
+
+    input.addEventListener("focus", () => open());
+    input.addEventListener("click", () => { if (list.hidden) open(); });
+    input.addEventListener("input", () => open(input.value));
+    input.addEventListener("blur", () => setTimeout(close, 120));
+    input.addEventListener("keydown", event => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (list.hidden) open(input.value);
+        highlight(active + (event.key === "ArrowDown" ? 1 : -1));
+      } else if (event.key === "Enter" && !list.hidden && active >= 0) {
+        event.preventDefault();
+        choose(list.children[active].dataset.value);
+      } else if (event.key === "Escape" && !list.hidden) {
+        event.preventDefault(); // Que no cierre la ventana del producto.
+        event.stopPropagation();
+        close();
+      }
+    });
+    list.addEventListener("mousedown", event => event.preventDefault()); // Mantener el foco.
+    list.addEventListener("click", event => {
+      const li = event.target.closest("li");
+      if (li) choose(li.dataset.value);
+    });
+    combo.querySelector(".combo-toggle")?.addEventListener("click", () => {
+      if (list.hidden) { input.focus(); open(); } else close();
+    });
+  });
+})();
