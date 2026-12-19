@@ -35,11 +35,16 @@
     {% if product.stock > 0 %}
     <div class="pdp-buy">
       <div class="qty-picker" data-max="{{ product.stock }}">
-        <button type="button" data-qty="-1" aria-label="Menos">−</button>
+        <button type="button" data-qty="-1" aria-label="Menos" disabled>−</button>
         <input id="pdp-qty" type="number" min="1" max="{{ product.stock }}" value="1" aria-label="Cantidad">
-        <button type="button" data-qty="1" aria-label="Más">+</button>
+        <button type="button" data-qty="1" aria-label="Más"{% if product.stock <= 1 %} disabled{% endif %}>+</button>
       </div>
-      <small class="{% if product.stock <= product.min_stock %}stock-warn{% else %}stock-ok{% endif %}">{% if product.stock <= product.min_stock %}¡Solo quedan {{ product.stock }}!{% else %}{{ product.stock }} disponibles{% endif %}</small>
+      {# El aviso se resta en vivo con la cantidad elegida (store.js → paintQty). #}
+      {% set left = product.stock - 1 %}
+      <div class="qty-info">
+        <small class="{% if left <= product.min_stock %}stock-warn{% else %}stock-ok{% endif %}" data-stock-left data-stock="{{ product.stock }}" data-min="{{ product.min_stock }}" aria-live="polite">{% if left == 0 %}¡Te llevas el último!{% elif left == 1 %}¡Solo queda 1!{% elif left <= product.min_stock %}¡Solo quedan {{ left }}!{% else %}Quedan {{ left }} disponibles{% endif %}</small>
+        <small class="qty-total" data-qty-total data-price="{{ product.price }}" hidden></small>
+      </div>
     </div>
     <div class="pdp-actions">
       <button class="btn btn-primary btn-lg" type="button" data-buy-now="{{ product.id }}" data-stock="{{ product.stock }}">Comprar ahora</button>

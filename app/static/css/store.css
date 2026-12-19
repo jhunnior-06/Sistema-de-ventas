@@ -194,6 +194,9 @@ a.perk:hover::after { transform: translateX(3px); color: var(--primary); }
 .pdp-perks li { display: flex; align-items: center; gap: 10px; }
 .pdp-perks .ic { width: 32px; height: 32px; padding: 7px; box-sizing: border-box; border-radius: 10px; background: var(--primary-50); color: var(--primary); }
 .pdp-buy { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.qty-info { display: flex; flex-direction: column; gap: 2px; }
+.qty-info small { transition: color .2s; }
+.qty-total { color: var(--muted); font-weight: 600; }
 .pdp-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .pdp-actions .btn-lg { flex: 1; min-width: 170px; }
 .admin-hint { margin-top: 18px; font-size: .85rem; color: var(--muted); }

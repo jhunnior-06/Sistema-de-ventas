@@ -109,7 +109,44 @@ const VF = (() => {
       const input = picker.querySelector("input");
       const max = Number(picker.dataset.max) || Infinity;
       input.value = Math.min(max, Math.max(1, (Number(input.value) || 1) + Number(step.dataset.qty)));
+      paintQty(picker);
     }
+  });
+
+  // Al elegir cantidad, el stock restante y el total se actualizan al costado (como en los marketplaces).
+  function paintQty(picker) {
+    const input = picker.querySelector("input");
+    const max = Number(picker.dataset.max) || Infinity;
+    const qty = Math.min(max, Math.max(1, Math.floor(Number(input.value)) || 1));
+    picker.querySelector('[data-qty="-1"]').disabled = qty <= 1;
+    picker.querySelector('[data-qty="1"]').disabled = qty >= max;
+    const box = picker.parentElement;
+    const label = box.querySelector("[data-stock-left]");
+    if (label) {
+      const left = Number(label.dataset.stock) - qty;
+      const low = left <= Number(label.dataset.min);
+      label.textContent = left <= 0
+        ? (qty === 1 ? "¡Te llevas el último!" : `¡Te llevas los últimos ${qty}!`)
+        : left === 1 ? "¡Solo queda 1!" : low ? `¡Solo quedan ${left}!` : `Quedan ${left} disponibles`;
+      label.className = low ? "stock-warn" : "stock-ok";
+    }
+    const total = box.querySelector("[data-qty-total]");
+    if (total) {
+      total.hidden = qty < 2;
+      total.textContent = `Total: ${currency(Number(total.dataset.price) * qty)}`;
+    }
+  }
+
+  document.addEventListener("input", event => {
+    const picker = event.target.closest(".qty-picker");
+    if (picker) paintQty(picker);
+  });
+  document.addEventListener("change", event => {
+    const picker = event.target.closest(".qty-picker");
+    if (!picker || !event.target.matches("input")) return;
+    const max = Number(picker.dataset.max) || Infinity;
+    event.target.value = Math.min(max, Math.max(1, Math.floor(Number(event.target.value)) || 1));
+    paintQty(picker);
   });
 
   // Menú de cuenta accesible en pantallas táctiles.
