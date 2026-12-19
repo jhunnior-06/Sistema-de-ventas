@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="vf-v" content="{{ asset_version }}">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#5b2bff">
   <meta name="robots" content="noindex">
   <title>Reparto {{ sale.invoice_number }} · {{ business.name }}</title>
-  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body class="courier">
   <main class="courier-card">
@@ -28,6 +30,6 @@
     <p class="alert success">Este pedido ya no está en camino ({{ sale.status_label }}). Ya no se comparte la ubicación.</p>
     {% endif %}
   </main>
-  <script src="/static/js/courier.js"></script>
+  <script src="{{ asset('js/courier.js') }}"></script>
 </body>
 </html>

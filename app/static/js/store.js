@@ -73,7 +73,8 @@ const VF = (() => {
   const currency = value => `S/ ${Number(value).toLocaleString("es-PE", {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
-  const icon = (name, cls = "") => `<svg class="ic ${cls}" aria-hidden="true" focusable="false"><use href="/static/icons.svg#${escapeHtml(name)}"></use></svg>`;
+  const VF_V = document.querySelector('meta[name="vf-v"]')?.content || "";
+  const icon = (name, cls = "") => `<svg class="ic ${cls}" aria-hidden="true" focusable="false"><use href="/static/icons.svg?v=${VF_V}#${escapeHtml(name)}"></use></svg>`;
   // Imagen del producto o, si no tiene, el icono de su categoría (igual que la macro product_image).
   const productImage = p => p.image_url
     ? `<img src="${escapeHtml(p.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer">`

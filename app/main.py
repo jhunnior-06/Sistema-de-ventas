@@ -113,6 +113,24 @@ app = FastAPI(title="Sistema de Ventas", version="2.0.0", lifespan=lifespan)
 app.add_middleware(SessionMiddleware, secret_key=SECRET_KEY, same_site="lax", https_only=IS_VERCEL)
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
+
+@app.middleware("http")
+async def cache_headers(request: Request, call_next):
+    """Evita que el navegador muestre archivos viejos después de publicar.
+
+    Los estáticos llevan ``?v=<versión>`` en la URL, así que se pueden guardar
+    un año: al publicar cambia la URL y el navegador baja la versión nueva.
+    Sin ``v`` se revalidan siempre. Las páginas HTML nunca se guardan.
+    """
+    response = await call_next(request)
+    if request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = (
+            "public, max-age=31536000, immutable" if request.query_params.get("v") else "no-cache"
+        )
+    elif response.headers.get("content-type", "").startswith("text/html"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
 for module in (addresses, auth, courier, dashboard, products, customers, users, sales, reports, store, stores, settings):
     app.include_router(module.router)
 

@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="vf-v" content="{{ asset_version }}">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Comprobante {{ sale.invoice_number }}</title>
-  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 </head>
 <body class="receipt-body">
   <div class="receipt-actions"><button class="btn btn-primary" onclick="window.print()">{{ icon("printer") }}Imprimir</button><button class="btn btn-ghost" onclick="window.close()">Cerrar</button></div>

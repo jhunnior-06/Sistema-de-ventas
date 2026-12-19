@@ -10,4 +10,4 @@
      href="{% if sale.courier_lat is not none %}https://www.google.com/maps/search/?api=1&query={{ sale.courier_lat }},{{ sale.courier_lng }}{% else %}#{% endif %}"
      {% if sale.courier_lat is none %}hidden{% endif %}>{{ icon("external") }}Abrir en Google Maps</a>
 </div>
-<script src="/static/js/live-map.js"></script>
+<script src="{{ asset('js/live-map.js') }}"></script>

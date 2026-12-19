@@ -1,4 +1,6 @@
 """Plantillas, filtros y utilidades compartidas por las rutas."""
+import hashlib
+import os
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from urllib.parse import quote, urlencode
@@ -25,6 +27,32 @@ from app.timeutils import to_local
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
+STATIC_DIR = BASE_DIR / "static"
+
+
+def _asset_version() -> str:
+    """Huella de los archivos estáticos: cambia en cada publicación con cambios.
+
+    Se añade como ``?v=`` a cada CSS/JS/icono para que el navegador descargue
+    la versión nueva tras un despliegue en vez de usar la que tenía guardada.
+    """
+    commit = os.getenv("VERCEL_GIT_COMMIT_SHA", "")[:10]
+    if commit:
+        return commit
+    digest = hashlib.sha1()
+    for path in sorted(STATIC_DIR.rglob("*")):
+        if path.is_file():
+            digest.update(str(path.relative_to(STATIC_DIR)).encode())
+            digest.update(path.read_bytes())
+    return digest.hexdigest()[:10]
+
+
+ASSET_VERSION = _asset_version()
+
+
+def asset(path: str) -> str:
+    """URL versionada de un archivo de /static."""
+    return f"/static/{path.lstrip('/')}?v={ASSET_VERSION}"
 
 
 def format_currency(value) -> str:
@@ -82,7 +110,7 @@ def icon(name: str, cls: str = "", label: str | None = None) -> Markup:
     aria = f'role="img" aria-label="{escape(label)}"' if label else 'aria-hidden="true"'
     return Markup(
         f'<svg class="ic {escape(cls)}" {aria} focusable="false">'
-        f'<use href="/static/icons.svg#{escape(name)}"></use></svg>'
+        f'<use href="{asset("icons.svg")}#{escape(name)}"></use></svg>'
     )
 
 
@@ -101,6 +129,7 @@ templates.env.globals.update(
     order_step_labels=ORDER_STEP_LABELS, delivery_methods=DELIVERY_METHODS,
     shipping_carriers=SHIPPING_CARRIERS, phone_countries=list(COUNTRIES.values()),
     payment_statuses=PAYMENT_STATUSES, icon=icon, category_icon=category_icon,
+    asset=asset, asset_version=ASSET_VERSION,
 )
 
 
