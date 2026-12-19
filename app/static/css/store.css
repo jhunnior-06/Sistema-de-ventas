@@ -218,6 +218,7 @@ a.perk:hover::after { transform: translateX(3px); color: var(--primary); }
 .star-input label { font-size: 2rem; color: #e2e0ee; cursor: pointer; transition: transform .15s, color .15s; }
 .star-input label:hover, .star-input label:hover ~ label, .star-input input:checked ~ label { color: var(--gold); }
 .star-input label:hover { transform: scale(1.15); }
+.review-hint { margin: -4px 0 8px; font-size: .85rem; }
 .reviews-list { display: grid; gap: 14px; align-content: start; }
 .review { padding: 16px; border-radius: 16px; background: #faf9fe; }
 .review header { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }

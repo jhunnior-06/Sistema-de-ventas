@@ -49,7 +49,7 @@
     <div class="pdp-actions">
       <button class="btn btn-primary btn-lg" type="button" data-buy-now="{{ product.id }}" data-stock="{{ product.stock }}">Comprar ahora</button>
       <button class="btn btn-outline btn-lg" type="button" data-add-cart="{{ product.id }}" data-stock="{{ product.stock }}" data-qty-input="#pdp-qty">{{ icon("cart") }}Agregar al carrito</button>
-      <button class="btn btn-icon fav-btn static" type="button" data-fav="{{ product.id }}" aria-label="Favorito">{{ icon("heart") }}</button>
+      <button class="btn btn-icon fav-btn static" type="button" data-fav="{{ product.id }}" aria-label="Guardar en favoritos" title="Guardar en favoritos">{{ icon("heart") }}</button>
     </div>
     {% else %}
     <div class="alert error">Este producto está agotado por ahora.</div>
@@ -75,8 +75,10 @@
       {% if can_review %}
       <form class="review-form" method="post" action="/producto/{{ product.id }}/resena">
         <h3>Califica este producto</h3>
+        <p class="muted review-hint">Elige de 1 a 5 estrellas. Tu calificación es aparte de tus favoritos: guardar con el corazón no califica el producto.</p>
+        {# Sin estrellas marcadas de inicio: la calificación la elige el cliente. #}
         <div class="star-input" role="radiogroup" aria-label="Calificación">
-          {% for n in range(5, 0, -1) %}<input type="radio" id="star{{ n }}" name="rating" value="{{ n }}" {% if n == 5 %}checked{% endif %}><label for="star{{ n }}" title="{{ n }} estrellas">★</label>{% endfor %}
+          {% for n in range(5, 0, -1) %}<input type="radio" id="star{{ n }}" name="rating" value="{{ n }}" required><label for="star{{ n }}" title="{{ n }} {{ 'estrella' if n == 1 else 'estrellas' }}">★</label>{% endfor %}
         </div>
         <textarea name="comment" rows="3" maxlength="1000" placeholder="Cuéntanos qué te pareció (opcional)"></textarea>
         <button class="btn btn-primary" type="submit">Publicar opinión</button>

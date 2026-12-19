@@ -4,7 +4,7 @@ from decimal import Decimal
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
@@ -13,6 +13,8 @@ from app.deps import (
 )
 from app.images import process_image
 from app.models import (
+    CartItem,
+    Favorite,
     InventoryMovement,
     Product,
     ProductImage,
@@ -230,6 +232,8 @@ def delete_product(product_id: int, request: Request, db: Session = Depends(get_
         product.active = False
         db.commit()
         return redirect("/productos", ok="Producto desactivado para conservar el historial de ventas")
+    db.execute(delete(Favorite).where(Favorite.product_id == product.id))
+    db.execute(delete(CartItem).where(CartItem.product_id == product.id))
     db.delete(product)
     db.commit()
     return redirect("/productos", ok="Producto eliminado")

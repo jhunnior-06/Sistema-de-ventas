@@ -2,6 +2,7 @@
 (async () => {
   const grid = document.getElementById("fav-grid");
   const empty = document.getElementById("fav-empty");
+  await VF.ready;
   const ids = VF.favs();
   if (!ids.length) { empty.hidden = false; return; }
   const response = await fetch(`/api/tienda/productos?ids=${ids.join(",")}`);

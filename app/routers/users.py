@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import ROLE_LABELS
@@ -16,7 +16,9 @@ from app.deps import (
 from app.models import (
     DISABLED_BY_ADMIN,
     DISABLED_INACTIVITY,
+    CartItem,
     Customer,
+    Favorite,
     InventoryMovement,
     Sale,
     User,
@@ -174,6 +176,8 @@ def delete_user(user_id: int, request: Request, db: Session = Depends(get_db)):
                                      "desactívala en lugar de eliminarla para no perder el historial"))
     if user.customer:
         db.delete(user.customer)  # Ficha sin compras: no hay historial que conservar.
+    db.execute(delete(Favorite).where(Favorite.user_id == user.id))
+    db.execute(delete(CartItem).where(CartItem.user_id == user.id))
     db.delete(user)
     db.commit()
     return redirect(back, ok="Cuenta eliminada")
