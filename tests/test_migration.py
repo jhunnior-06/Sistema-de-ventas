@@ -18,6 +18,7 @@ def test_upgrade_adds_new_columns_to_old_database(tmp_path, monkeypatch):
     database.init_db()
     columns = {c["name"] for c in inspect(engine).get_columns("sales")}
     assert {"status", "channel", "customer_id", "payment_status"} <= columns
+    assert "owner_id" in {c["name"] for c in inspect(engine).get_columns("products")}
     with engine.connect() as conn:
         row = conn.execute(text("SELECT status, channel, payment_status FROM sales WHERE id = 1")).one()
     assert tuple(row) == ("completada", "web", "pagado")

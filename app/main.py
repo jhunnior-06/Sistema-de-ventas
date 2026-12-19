@@ -5,14 +5,14 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import select
+from sqlalchemy import select, update
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.business import business
 from app.config import IS_VERCEL, SECRET_KEY
 from app.database import SessionLocal, init_db
 from app.deps import Redirect
-from app.models import User
+from app.models import Product, User
 from app.routers import (
     auth,
     customers,
@@ -38,6 +38,19 @@ def create_initial_admin() -> None:
             db.add(User(username=username, display_name=display_name,
                         password_hash=hash_password(password), role="admin"))
             db.commit()
+
+
+def assign_orphan_products() -> None:
+    """Los productos sin dueño (creados antes de separar tiendas) pasan al admin principal."""
+    username, _, _ = get_initial_admin()
+    with SessionLocal() as db:
+        owner = db.scalar(select(User).where(User.username == username, User.role == "admin"))
+        if owner is None:
+            owner = db.scalar(select(User).where(User.role == "admin").order_by(User.id))
+        if owner is None:
+            return
+        db.execute(update(Product).where(Product.owner_id.is_(None)).values(owner_id=owner.id))
+        db.commit()
 
 
 def reset_admin_password() -> None:
@@ -72,6 +85,7 @@ async def lifespan(_: FastAPI):
     init_db()
     create_initial_admin()
     reset_admin_password()
+    assign_orphan_products()
     business.invalidate()
     yield
 

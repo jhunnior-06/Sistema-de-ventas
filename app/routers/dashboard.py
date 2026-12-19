@@ -12,6 +12,7 @@ from app.deps import (
     access_area_for_host,
     home_for,
     login_redirect,
+    products_visible_to,
     session_user,
 )
 from app.models import (
@@ -57,15 +58,16 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
     if yesterday_total:
         change = round(float((today_total - yesterday_total) / yesterday_total * 100))
 
+    mine = products_visible_to(current_user)
     low_stock = db.scalars(
-        select(Product).where(Product.active.is_(True), Product.stock <= Product.min_stock)
+        select(Product).where(mine, Product.active.is_(True), Product.stock <= Product.min_stock)
         .order_by(Product.stock).limit(6)
     ).all()
     low_stock_count = db.scalar(select(func.count(Product.id)).where(
-        Product.active.is_(True), Product.stock <= Product.min_stock))
+        mine, Product.active.is_(True), Product.stock <= Product.min_stock))
     pending_orders = db.scalar(select(func.count(Sale.id)).where(
         Sale.channel == CHANNEL_WEB, Sale.status.in_(ORDER_FLOW[:-1])))
-    product_count = db.scalar(select(func.count(Product.id)).where(Product.active.is_(True)))
+    product_count = db.scalar(select(func.count(Product.id)).where(mine, Product.active.is_(True)))
     customer_count = db.scalar(select(func.count(Customer.id)))
     recent_sales = db.scalars(select(Sale).order_by(Sale.created_at.desc()).limit(8)).all()
     week_max = max((d["total"] for d in week["by_day"]), default=Decimal("0")) or Decimal("1")
